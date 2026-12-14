@@ -16,6 +16,7 @@ import { AuthProvider, useAuth } from "@/features/auth/session";
 import { DraftsProvider } from "@/features/capture";
 import { DrawerProvider } from "@/features/drawer";
 import { FieldCaptureProvider } from "@/features/field-capture";
+import { FormsProvider } from "@/features/forms";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTheme } from "@/hooks/use-theme";
 import { I18nProvider } from "@/i18n";
@@ -77,6 +78,15 @@ function RootNavigator() {
         <Stack.Screen name="earnings" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="history" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="purchases" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="forms" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="form/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="form/edit/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="form/publish/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen
+          name="f/[id]"
+          options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
+        />
+        <Stack.Screen name="verify" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="assistant" options={{ presentation: "modal" }} />
       </Stack>
     </>
@@ -103,9 +113,11 @@ export default function RootLayout() {
           <AuthProvider>
             <DraftsProvider>
               <FieldCaptureProvider>
-                <DrawerProvider>
-                  <RootNavigator />
-                </DrawerProvider>
+                <FormsProvider>
+                  <DrawerProvider>
+                    <RootNavigator />
+                  </DrawerProvider>
+                </FormsProvider>
                 <AnimatedSplashOverlay />
               </FieldCaptureProvider>
             </DraftsProvider>

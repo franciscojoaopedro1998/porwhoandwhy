@@ -5,6 +5,7 @@ import { useRouter } from "expo-router";
 import {
   Bell,
   ChevronRight,
+  ClipboardList,
   HelpCircle,
   History,
   Info,
@@ -257,6 +258,11 @@ function DrawerContent({ bottomInset }: { bottomInset: number }) {
         icon={Wallet}
         label={t("profile_earnings")}
         onPress={() => go(() => router.push("/earnings"))}
+      />
+      <Row
+        icon={ClipboardList}
+        label={t("drawer_forms")}
+        onPress={() => go(() => router.push("/forms"))}
       />
       <Row
         icon={History}

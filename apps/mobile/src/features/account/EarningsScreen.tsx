@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 
 import { Fonts, Spacing } from "@/constants/theme";
+import { useForms } from "@/features/forms";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatAOA, formatDate } from "@/lib/format";
@@ -37,8 +38,29 @@ export function EarningsScreen() {
     void storage.set(METHOD_KEY, value);
   };
 
+  // Respostas a formulários pagos entram como pagamentos (rejeitadas não contam).
+  const { responses, getForm } = useForms();
+  const formPayouts: Payout[] = responses
+    .filter((r) => r.mine && r.status !== "rejected")
+    .flatMap((r) => {
+      const form = getForm(r.formId);
+      return form
+        ? [
+            {
+              id: r.id,
+              ref: `FORM·${form.code}`,
+              mission: t("earn_form_payout", { title: form.title }),
+              amount: form.reward,
+              at: r.submittedAt,
+              status: r.status === "approved" ? ("scheduled" as const) : ("review" as const),
+            },
+          ]
+        : [];
+    });
+  const payouts = [...formPayouts, ...DEMO_PAYOUTS].sort((a, b) => b.at.localeCompare(a.at));
+
   const sum = (filter: (item: Payout) => boolean) =>
-    DEMO_PAYOUTS.filter(filter).reduce((total, item) => total + item.amount, 0);
+    payouts.filter(filter).reduce((total, item) => total + item.amount, 0);
   const now = new Date();
   const thisMonth = sum((item) => {
     const at = new Date(item.at);
@@ -77,7 +99,7 @@ export function EarningsScreen() {
             label: t("earn_total"),
             accent: true,
           },
-          { value: DEMO_PAYOUTS.length, label: t("earn_history") },
+          { value: payouts.length, label: t("earn_history") },
         ]}
       />
 
@@ -133,13 +155,13 @@ export function EarningsScreen() {
 
       <View style={styles.block}>
         <SectionRule index={2} title={t("earn_history")} />
-        {DEMO_PAYOUTS.length === 0 ? (
+        {payouts.length === 0 ? (
           <Txt variant="small" color={theme.muted}>
             {t("earn_empty")}
           </Txt>
         ) : (
           <View>
-            {DEMO_PAYOUTS.map((item, position) => (
+            {payouts.map((item, position) => (
               <View
                 key={item.id}
                 style={[
