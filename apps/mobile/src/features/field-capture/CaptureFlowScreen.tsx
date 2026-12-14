@@ -538,7 +538,7 @@ export function CaptureFlowScreen() {
                     onPress={() => addPhoto("library")}
                   />
                 </View>
-                <Txt variant="caption" color={photoFailed ? "#B3261E" : theme.muted}>
+                <Txt variant="caption" color={photoFailed ? theme.danger : theme.muted}>
                   {photoFailed
                     ? t("fc_photo_failed")
                     : t("fc_photos_count", { n: data.evidence.length, max: MAX_ENTITY_EVIDENCE })}
@@ -610,7 +610,7 @@ export function CaptureFlowScreen() {
                   }}
                 />
                 {error && step === TOTAL ? (
-                  <Txt variant="smallStrong" color="#B3261E">
+                  <Txt variant="smallStrong" color={theme.danger}>
                     {error}
                   </Txt>
                 ) : null}

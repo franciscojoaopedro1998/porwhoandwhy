@@ -101,7 +101,12 @@ export function PublicProfileScreen() {
         right={<IconButton icon={Share2} label={t("public_profile_share")} onPress={share} />}
       />
 
-      <View style={styles.card}>
+      <View
+        style={[
+          styles.card,
+          { backgroundColor: theme.panel, borderColor: theme.panelBorder, borderWidth: 1 },
+        ]}
+      >
         <View style={styles.cardTop}>
           <View style={[styles.monogram, org && styles.monogramOrg]}>
             <Txt style={styles.monogramText}>{initials(profile.name)}</Txt>

@@ -14,6 +14,7 @@ import { StyleSheet, Text, View } from "react-native";
 import Svg, { Circle, G, Path } from "react-native-svg";
 
 import { Fonts } from "@/constants/theme";
+import { useTheme } from "@/hooks/use-theme";
 
 /**
  * "O Fio" — símbolo da marca em React Native. Geometria partilhada com web e landing
@@ -28,7 +29,8 @@ export function BrandMark({
   tone?: "default" | "inverted" | "mono";
   label?: string;
 }) {
-  const ink = tone === "inverted" ? palette.white : palette.obsidian;
+  const theme = useTheme();
+  const ink = tone === "inverted" ? palette.white : theme.text;
   const accent = tone === "mono" ? ink : palette.teal;
 
   return (
@@ -68,7 +70,8 @@ export function BrandLockup({
   tone?: "default" | "inverted";
   category?: boolean;
 }) {
-  const ink = tone === "inverted" ? palette.white : palette.obsidian;
+  const theme = useTheme();
+  const ink = tone === "inverted" ? palette.white : theme.text;
   return (
     <View style={styles.lockup}>
       <BrandMark size={size} tone={tone} />

@@ -389,8 +389,9 @@ export function BrandCover({
   caption?: string;
   children?: ReactNode;
 }) {
+  const theme = useTheme();
   return (
-    <View style={[styles.brandCover, { height }]}>
+    <View style={[styles.brandCover, { height, backgroundColor: theme.panel }]}>
       <BrandMark size={Math.min(78, height * 0.5)} tone="inverted" />
       {caption ? (
         <View style={styles.brandCaption}>
@@ -416,6 +417,7 @@ export function BrandCallout({
   hint?: string;
   onPress: () => void;
 }) {
+  const theme = useTheme();
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
   return (
@@ -430,7 +432,13 @@ export function BrandCallout({
       accessibilityRole="button"
       accessibilityLabel={title}
     >
-      <Animated.View style={[styles.callout, style]}>
+      <Animated.View
+        style={[
+          styles.callout,
+          { backgroundColor: theme.panel, borderColor: theme.panelBorder, borderWidth: 1 },
+          style,
+        ]}
+      >
         <View style={styles.calloutMark} pointerEvents="none">
           <BrandMark size={190} tone="inverted" />
         </View>
@@ -470,7 +478,7 @@ export function DossierRow({
   danger?: boolean;
 }) {
   const theme = useTheme();
-  const color = danger ? "#B3261E" : theme.text;
+  const color = danger ? theme.danger : theme.text;
   return (
     <Pressable
       onPress={onPress}

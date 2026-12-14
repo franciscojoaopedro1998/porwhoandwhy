@@ -50,7 +50,9 @@ import { useAuth } from "@/features/auth";
 import { DEMO_NOTIFICATIONS } from "@/features/notifications";
 import { useNotificationReadState } from "@/features/notifications/read-state";
 import { demoMember } from "@/features/profile/data";
+import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
+import { THEME_PREFERENCES, useThemePreference } from "@/lib/theme-preference";
 import { IconButton, Txt } from "@/ui";
 import { BrandMark } from "@/ui/brand-mark";
 import { Stamp, ThreadMark } from "@/ui/dossier";
@@ -151,6 +153,7 @@ function DrawerPanel({ isOpen, onClosed }: { isOpen: boolean; onClosed: () => vo
   }, [isOpen, close]);
 
   // Arrastar o painel para a esquerda fecha; segue o dedo e decide pela distância ou velocidade.
+  const theme = useTheme();
   const drag = usePanGesture({
     runOnJS: true,
     activeOffsetX: [-12, 12],
@@ -183,7 +186,17 @@ function DrawerPanel({ isOpen, onClosed }: { isOpen: boolean; onClosed: () => vo
       <GestureDetector gesture={drag}>
         <Animated.View
           accessibilityViewIsModal
-          style={[styles.panel, { width: panelWidth, paddingTop: insets.top + Spacing.two }, panel]}
+          style={[
+            styles.panel,
+            {
+              width: panelWidth,
+              paddingTop: insets.top + Spacing.two,
+              backgroundColor: theme.panel,
+              borderColor: theme.panelBorder,
+              borderRightWidth: 1,
+            },
+            panel,
+          ]}
         >
           <DrawerContent bottomInset={insets.bottom} />
         </Animated.View>
@@ -195,6 +208,7 @@ function DrawerPanel({ isOpen, onClosed }: { isOpen: boolean; onClosed: () => vo
 function DrawerContent({ bottomInset }: { bottomInset: number }) {
   const router = useRouter();
   const { t, locale, setLocale } = useI18n();
+  const { preference, setPreference } = useThemePreference();
   const { session, signOut } = useAuth();
   const { close } = useDrawer();
   const { read } = useNotificationReadState();
@@ -276,6 +290,17 @@ function DrawerContent({ bottomInset }: { bottomInset: number }) {
         </View>
       </View>
 
+      <View style={styles.pref}>
+        <Txt variant="bodyStrong" color={palette.white}>
+          {t("drawer_theme")}
+        </Txt>
+        <Segment
+          options={THEME_PREFERENCES.map((value) => ({ value, label: t(`theme_${value}`) }))}
+          value={preference}
+          onChange={setPreference}
+        />
+      </View>
+
       <Section label={t("drawer_section_help")} />
       <Row
         icon={HelpCircle}
@@ -311,6 +336,40 @@ function DrawerContent({ bottomInset }: { bottomInset: number }) {
         {t("profile_version", { v: version })}
       </Txt>
     </ScrollView>
+  );
+}
+
+function Segment<T extends string>({
+  options,
+  value,
+  onChange,
+}: {
+  options: { value: T; label: string }[];
+  value: T;
+  onChange: (value: T) => void;
+}) {
+  return (
+    <View style={styles.segment}>
+      {options.map((option) => {
+        const active = option.value === value;
+        return (
+          <Pressable
+            key={option.value}
+            onPress={() => onChange(option.value)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: active }}
+            style={[
+              styles.segmentItem,
+              { backgroundColor: active ? palette.white : "transparent" },
+            ]}
+          >
+            <Txt variant="smallStrong" color={active ? palette.obsidian : MUTED}>
+              {option.label}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
   );
 }
 

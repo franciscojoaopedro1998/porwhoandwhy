@@ -1,6 +1,6 @@
 /**
  * Tema do app mobile — espelha os tokens de `@pww/design-tokens`.
- * Tema claro é o padrão do produto (app.json: userInterfaceStyle "light").
+ * Claro por defeito; o utilizador pode escolher sistema, claro ou escuro (drawer).
  */
 
 import { palette } from "@pww/design-tokens";
@@ -19,6 +19,10 @@ export const Colors = {
     accentSoft: "#E8F9F7",
     ink: palette.obsidian,
     inkForeground: palette.white,
+    /** Painéis escuros da marca (drawer, capas, cartão): no claro sem contorno. */
+    panel: palette.obsidian,
+    panelBorder: "transparent",
+    danger: "#B3261E",
     // Compatibilidade com os primitivos antigos.
     backgroundElement: palette.softGrey,
     backgroundSelected: "#E4E6E6",
@@ -36,6 +40,9 @@ export const Colors = {
     accentSoft: "#123A38",
     ink: "#161616",
     inkForeground: palette.white,
+    panel: "#1A1C1C",
+    panelBorder: "#2E3232",
+    danger: "#FF8A80",
     backgroundElement: "#252525",
     backgroundSelected: "#333333",
   },

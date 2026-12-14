@@ -168,6 +168,7 @@ function DiscoveryTile({
 
 function PromoTile({ onPress }: { onPress: () => void }) {
   const { t } = useI18n();
+  const theme = useTheme();
   return (
     <Pressable
       onPress={onPress}
@@ -175,7 +176,12 @@ function PromoTile({ onPress }: { onPress: () => void }) {
       accessibilityLabel={t("feed_promo_cta")}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <View style={styles.promo}>
+      <View
+        style={[
+          styles.promo,
+          { backgroundColor: theme.panel, borderColor: theme.panelBorder, borderWidth: 1 },
+        ]}
+      >
         <ThreadMark width={40} />
         <Overline color={palette.teal}>{t("feed_promo_kicker")}</Overline>
         <Txt variant="cardTitle" color={palette.white}>

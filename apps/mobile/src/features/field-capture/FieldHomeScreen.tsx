@@ -194,7 +194,12 @@ function Ficha({
         accessibilityHint={t(STATUS_LABEL[item.status])}
         style={({ pressed }) => pressed && styles.pressed}
       >
-        <View style={[styles.cover, { height: cover ? coverHeight : BRAND_COVER }]}>
+        <View
+          style={[
+            styles.cover,
+            { height: cover ? coverHeight : BRAND_COVER, backgroundColor: theme.panel },
+          ]}
+        >
           {cover ? (
             <Image
               source={{ uri: cover.uri }}

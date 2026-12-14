@@ -32,6 +32,7 @@ import Svg, { Circle, Path } from "react-native-svg";
 
 import { Fonts, TabBarFloat, TabBarHeight } from "@/constants/theme";
 import { DrawerEdge } from "@/features/drawer";
+import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 
 /**
@@ -154,6 +155,7 @@ function Thread() {
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
   const { t } = useI18n();
+  const theme = useTheme();
   const reduce = useReducedMotion();
   const x = useSharedValue(0);
   const ready = useSharedValue(0);
@@ -177,6 +179,7 @@ export default function TabsLayout() {
           <View
             style={StyleSheet.flatten([
               styles.bar,
+              { backgroundColor: theme.panel, borderColor: theme.panelBorder, borderWidth: 1 },
               webFixed,
               { bottom: insets.bottom + TabBarFloat },
             ])}

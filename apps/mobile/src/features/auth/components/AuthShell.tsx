@@ -96,10 +96,11 @@ export function AuthShell({
 }
 
 export function AuthError({ message }: { message: string }) {
+  const theme = useTheme();
   return (
     <View style={styles.error} accessibilityRole="alert">
-      <View style={styles.errorBar} />
-      <Txt variant="smallStrong" color="#B3261E" style={styles.flex}>
+      <View style={[styles.errorBar, { backgroundColor: theme.danger }]} />
+      <Txt variant="smallStrong" color={theme.danger} style={styles.flex}>
         {message}
       </Txt>
     </View>
@@ -173,7 +174,7 @@ const styles = StyleSheet.create({
     gap: Spacing.three,
     paddingVertical: Spacing.two,
   },
-  errorBar: { width: 3, alignSelf: "stretch", backgroundColor: "#B3261E", borderRadius: 2 },
+  errorBar: { width: 3, alignSelf: "stretch", borderRadius: 2 },
   linkRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 5 },
   linkAction: { minHeight: 44, justifyContent: "center", paddingHorizontal: 2 },
   linkText: { textDecorationLine: "underline" },

@@ -11,13 +11,15 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
-
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/features/auth/session";
 import { DraftsProvider } from "@/features/capture";
 import { DrawerProvider } from "@/features/drawer";
 import { FieldCaptureProvider } from "@/features/field-capture";
+import { useColorScheme } from "@/hooks/use-color-scheme";
+import { useTheme } from "@/hooks/use-theme";
 import { I18nProvider } from "@/i18n";
+import { ThemePreferenceProvider } from "@/lib/theme-preference";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -26,6 +28,8 @@ function RootNavigator() {
   const { ready, session, onboarded } = useAuth();
   const segments = useSegments();
   const router = useRouter();
+  const theme = useTheme();
+  const scheme = useColorScheme();
 
   useEffect(() => {
     if (!ready) return;
@@ -48,11 +52,11 @@ function RootNavigator() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={scheme === "dark" ? "light" : "dark"} />
       <Stack
         screenOptions={{
           headerShown: false,
-          contentStyle: { backgroundColor: "#FFFFFF" },
+          contentStyle: { backgroundColor: theme.background },
         }}
       >
         <Stack.Screen name="(tabs)" />
@@ -91,18 +95,20 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <I18nProvider>
-        <AuthProvider>
-          <DraftsProvider>
-            <FieldCaptureProvider>
-              <DrawerProvider>
-                <RootNavigator />
-              </DrawerProvider>
-              <AnimatedSplashOverlay />
-            </FieldCaptureProvider>
-          </DraftsProvider>
-        </AuthProvider>
-      </I18nProvider>
+      <ThemePreferenceProvider>
+        <I18nProvider>
+          <AuthProvider>
+            <DraftsProvider>
+              <FieldCaptureProvider>
+                <DrawerProvider>
+                  <RootNavigator />
+                </DrawerProvider>
+                <AnimatedSplashOverlay />
+              </FieldCaptureProvider>
+            </DraftsProvider>
+          </AuthProvider>
+        </I18nProvider>
+      </ThemePreferenceProvider>
     </GestureHandlerRootView>
   );
 }

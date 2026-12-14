@@ -142,7 +142,12 @@ export function HomeScreen() {
             onPress={() => router.push("/notifications")}
           />
           {unread > 0 ? (
-            <View style={[styles.unreadDot, { backgroundColor: theme.accent }]} />
+            <View
+              style={[
+                styles.unreadDot,
+                { backgroundColor: theme.accent, borderColor: theme.background },
+              ]}
+            />
           ) : null}
         </View>
         <Pressable
@@ -282,7 +287,6 @@ const styles = StyleSheet.create({
     height: 9,
     borderRadius: 5,
     borderWidth: 2,
-    borderColor: "#FFFFFF",
   },
   section: { gap: Spacing.three },
   empty: { alignItems: "center", gap: Spacing.two, paddingVertical: Spacing.five },
