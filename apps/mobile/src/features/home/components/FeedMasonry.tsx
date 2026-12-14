@@ -1,48 +1,15 @@
-import type { DiscoveryCategory } from "@pww/shared";
-import {
-  AlertTriangle,
-  BadgeCheck,
-  BarChart3,
-  Briefcase,
-  Compass,
-  Cpu,
-  Gem,
-  Map as MapIcon,
-  MapPin,
-  Plus,
-  Sprout,
-  Target,
-  TreePalm,
-  TrendingUp,
-  Users,
-} from "lucide-react-native";
+import { palette } from "@pww/design-tokens";
+import { ArrowUpRight } from "lucide-react-native";
 import { useMemo } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 
-import { Radius, Spacing } from "@/constants/theme";
 import type { Discovery } from "@/features/discover";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
-import { formatRelative } from "@/lib/format";
-import { categoryLabel } from "@/lib/labels";
-import { Avatar, type IconComponent, statusColor, Txt } from "@/ui";
-
-type CategoryStyle = { icon: IconComponent; bg: string; fg: string };
-
-const CATEGORY_STYLE: Record<DiscoveryCategory, CategoryStyle> = {
-  market_research: { icon: BarChart3, bg: "#EAF1FB", fg: "#2F6DB5" },
-  business_opportunities: { icon: Briefcase, bg: "#FDF4E3", fg: "#9A6A00" },
-  qualified_leads: { icon: Target, bg: "#FDECEC", fg: "#B3261E" },
-  suppliers_producers: { icon: Sprout, bg: "#E4FAF7", fg: "#00897D" },
-  mapping_inventory: { icon: MapIcon, bg: "#EAF6EC", fg: "#2E7D32" },
-  resources_discovery: { icon: Gem, bg: "#F0EBFB", fg: "#6B3FA0" },
-  social_research: { icon: Users, bg: "#FDF0F7", fg: "#A83A73" },
-  field_intelligence: { icon: Compass, bg: "#EAF1FB", fg: "#2F6DB5" },
-  investment_opportunities: { icon: TrendingUp, bg: "#FDF4E3", fg: "#9A6A00" },
-  problems_needs: { icon: AlertTriangle, bg: "#FDECEC", fg: "#B3261E" },
-  tourism_hospitality: { icon: TreePalm, bg: "#E4FAF7", fg: "#00897D" },
-  innovation_technology: { icon: Cpu, bg: "#F0EBFB", fg: "#6B3FA0" },
-};
+import { formatShortDate } from "@/lib/format";
+import { categoryLabel, statusLabel } from "@/lib/labels";
+import { Txt } from "@/ui";
+import { BrandCover, Overline, Stamp, Stub, ThreadMark, WhoWhy } from "@/ui/dossier";
 
 export type FeedEntry = { type: "discovery"; discovery: Discovery } | { type: "promo" };
 
@@ -55,14 +22,14 @@ function hash(value: string) {
 
 /** Altura estimada do cartão — só serve para equilibrar as duas colunas (masonry). */
 function estimate(entry: FeedEntry, index: number) {
-  if (entry.type === "promo") return 176;
+  if (entry.type === "promo") return 200;
   const { discovery } = entry;
   const h = hash(discovery.id);
   const titleLines = Math.min(3, Math.max(2, Math.ceil(discovery.title.length / 20)));
   const hasCover = discovery.evidence.length > 0;
-  const cover = hasCover ? 84 + (h % 3) * 22 : 0;
+  const cover = hasCover ? 120 + (h % 3) * 30 : 0;
   const summaryLines = hasCover ? (h % 3 === 2 ? 2 : 0) : 3;
-  return 72 + cover + titleLines * 23 + summaryLines * 18 + (index % 2) * 6;
+  return 120 + cover + titleLines * 23 + summaryLines * 18 + (index % 2) * 6;
 }
 
 function splitColumns(entries: FeedEntry[]) {
@@ -135,102 +102,64 @@ function DiscoveryTile({
 }) {
   const theme = useTheme();
   const { t, locale } = useI18n();
-  const tone = CATEGORY_STYLE[discovery.category];
-  const Icon = tone.icon;
   const h = hash(discovery.id);
   const hasCover = discovery.evidence.length > 0;
-  const coverHeight = 84 + (h % 3) * 22;
+  const coverHeight = 120 + (h % 3) * 30;
   const showSummary = !hasCover || h % 3 === 2;
   const proof = discovery.evidence.length;
-  const dot = statusColor(discovery.status);
+  const verified = discovery.status === "verified" || discovery.status === "buyer_confirmed";
+  const place = discovery.location?.label.split(",")[0]?.trim();
+  const why = [
+    proof > 0 ? t(proof === 1 ? "feed_proof_one" : "feed_proof_many", { n: proof }) : null,
+    statusLabel(t, discovery.status),
+  ]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={discovery.title}
-      style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
+      style={({ pressed }) => pressed && styles.pressed}
     >
       <View style={[styles.card, { borderColor: theme.border, backgroundColor: theme.card }]}>
         {hasCover ? (
-          <View style={[styles.cover, { height: coverHeight, backgroundColor: tone.bg }]}>
-            <View style={styles.coverWatermark} pointerEvents="none">
-              <Icon size={72} color={tone.fg} strokeWidth={1.3} />
-            </View>
-            <View style={[styles.categoryPill, { backgroundColor: theme.card }]}>
-              <Txt
-                variant="caption"
-                color={tone.fg}
-                numberOfLines={2}
-                style={styles.categoryPillText}
-              >
-                {categoryLabel(t, discovery.category)}
-              </Txt>
-            </View>
-            {proof > 0 ? (
-              <View style={styles.proof}>
-                <BadgeCheck size={12} color={tone.fg} />
-                <Txt variant="caption" color={tone.fg}>
-                  {t(proof === 1 ? "feed_proof_one" : "feed_proof_many", { n: proof })}
-                </Txt>
+          <BrandCover height={coverHeight} caption={categoryLabel(t, discovery.category)}>
+            {verified ? (
+              <View style={styles.stamp}>
+                <Stamp
+                  label={statusLabel(t, discovery.status)}
+                  tone="teal"
+                  solid
+                  tilt={index % 2 ? 3 : -4}
+                />
               </View>
             ) : null}
-            {discovery.location ? (
-              <View style={styles.coverMeta}>
-                <MapPin size={11} color={tone.fg} />
-                <Txt
-                  variant="caption"
-                  color={tone.fg}
-                  numberOfLines={1}
-                  style={styles.coverMetaText}
-                >
-                  {discovery.location.label}
-                </Txt>
-              </View>
-            ) : null}
-          </View>
+          </BrandCover>
         ) : null}
-
+        <Stub
+          left={discovery.ref ?? "PWW·—"}
+          right={formatShortDate(discovery.updatedAt, locale).toUpperCase()}
+        />
         <View style={styles.body}>
           {!hasCover ? (
-            <Txt variant="kicker" color={tone.fg} numberOfLines={2}>
+            <Overline color={theme.accentInk} numberOfLines={2}>
               {categoryLabel(t, discovery.category)}
-            </Txt>
+            </Overline>
           ) : null}
-
           <Txt variant="cardTitle" numberOfLines={3}>
             {discovery.title}
           </Txt>
-
           {showSummary && discovery.summary ? (
             <Txt variant="small" color={theme.textSecondary} numberOfLines={hasCover ? 2 : 3}>
               {discovery.summary}
             </Txt>
           ) : null}
-
-          {!hasCover && discovery.location ? (
-            <View style={styles.meta}>
-              <MapPin size={11} color={theme.muted} />
-              <Txt variant="caption" color={theme.muted} numberOfLines={1} style={styles.metaText}>
-                {discovery.location.label}
-              </Txt>
-            </View>
-          ) : null}
-
-          <View style={styles.footer}>
-            <Avatar name={discovery.author.name} size={20} />
-            <Txt variant="caption" color={theme.muted} numberOfLines={1} style={styles.author}>
-              {discovery.author.name.split(" ")[0]}
-            </Txt>
-            {discovery.status === "verified" || discovery.status === "buyer_confirmed" ? (
-              <BadgeCheck size={13} color={theme.accentInk} />
-            ) : (
-              <View style={[styles.statusDot, { backgroundColor: dot }]} />
-            )}
-            <Txt variant="caption" color={theme.muted} numberOfLines={1}>
-              {formatRelative(discovery.updatedAt, locale)}
-            </Txt>
-          </View>
+          <WhoWhy
+            who={[discovery.author.name.split(" ")[0], place].filter(Boolean).join(" · ")}
+            why={why}
+          />
         </View>
       </View>
     </Pressable>
@@ -238,31 +167,28 @@ function DiscoveryTile({
 }
 
 function PromoTile({ onPress }: { onPress: () => void }) {
-  const theme = useTheme();
   const { t } = useI18n();
-
   return (
     <Pressable
       onPress={onPress}
       accessibilityRole="button"
       accessibilityLabel={t("feed_promo_cta")}
-      style={({ pressed }) => [styles.pressable, pressed && styles.pressed]}
+      style={({ pressed }) => pressed && styles.pressed}
     >
-      <View style={[styles.card, styles.promo, { backgroundColor: theme.ink }]}>
-        <Txt variant="kicker" color={theme.accent}>
-          {t("feed_promo_kicker")}
-        </Txt>
-        <Txt variant="cardTitle" color={theme.inkForeground}>
+      <View style={styles.promo}>
+        <ThreadMark width={40} />
+        <Overline color={palette.teal}>{t("feed_promo_kicker")}</Overline>
+        <Txt variant="cardTitle" color={palette.white}>
           {t("feed_promo_title")}
         </Txt>
-        <Txt variant="caption" color="#B9BEBE">
+        <Txt variant="caption" color="rgba(255,255,255,0.6)">
           {t("feed_promo_body")}
         </Txt>
-        <View style={[styles.promoButton, { backgroundColor: theme.accent }]}>
-          <Plus size={16} color={theme.ink} strokeWidth={2.4} />
-          <Txt variant="smallStrong" color={theme.ink}>
+        <View style={styles.promoButton}>
+          <Txt variant="smallStrong" color={palette.obsidian}>
             {t("feed_promo_cta")}
           </Txt>
+          <ArrowUpRight size={16} color={palette.obsidian} strokeWidth={2.6} />
         </View>
       </View>
     </Pressable>
@@ -270,63 +196,27 @@ function PromoTile({ onPress }: { onPress: () => void }) {
 }
 
 const styles = StyleSheet.create({
-  columns: { flexDirection: "row", gap: 12, alignItems: "flex-start" },
-  column: { flex: 1, gap: 12 },
-  pressable: { borderRadius: Radius.lg },
+  columns: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
+  column: { flex: 1, gap: 10 },
   pressed: { opacity: 0.82 },
-  card: {
-    borderWidth: 1,
-    borderRadius: Radius.lg,
-    overflow: "hidden",
+  card: { borderWidth: 1, borderRadius: 6, overflow: "hidden" },
+  stamp: { position: "absolute", top: 10, left: 10 },
+  body: { padding: 10, paddingTop: 8, gap: 5 },
+  promo: {
+    backgroundColor: palette.obsidian,
+    borderRadius: 6,
+    padding: 12,
+    gap: 7,
+    minHeight: 190,
   },
-  cover: {
-    overflow: "hidden",
-    justifyContent: "space-between",
-    padding: 10,
-  },
-  coverWatermark: { position: "absolute", right: -14, bottom: -14, opacity: 0.22 },
-  categoryPill: {
-    alignSelf: "flex-start",
-    maxWidth: "100%",
-    paddingHorizontal: 8,
-    paddingVertical: 4,
-    borderRadius: Radius.pill,
-  },
-  categoryPillText: { fontSize: 9, lineHeight: 12 },
-  proof: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    marginTop: "auto",
-    alignSelf: "flex-start",
-  },
-  coverMeta: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 3,
-    marginTop: 4,
-    maxWidth: "100%",
-  },
-  coverMetaText: { flexShrink: 1 },
-  body: { padding: 11, gap: 5 },
-  meta: { flexDirection: "row", alignItems: "center", gap: 3 },
-  metaText: { flexShrink: 1 },
-  footer: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 4,
-    marginTop: 3,
-  },
-  author: { maxWidth: "38%" },
-  statusDot: { width: 5, height: 5, borderRadius: 3, marginLeft: 1 },
-  promo: { borderColor: "transparent", padding: 13, gap: 7, minHeight: 168 },
   promoButton: {
     flexDirection: "row",
     alignItems: "center",
-    justifyContent: "center",
-    gap: 5,
-    minHeight: 38,
-    borderRadius: Radius.pill,
+    justifyContent: "space-between",
+    paddingHorizontal: 12,
+    minHeight: 44,
+    borderRadius: 8,
+    backgroundColor: palette.teal,
     marginTop: "auto",
   },
 });

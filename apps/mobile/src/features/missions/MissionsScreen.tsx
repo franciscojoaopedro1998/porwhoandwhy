@@ -1,11 +1,14 @@
+import { palette } from "@pww/design-tokens";
 import { useRouter } from "expo-router";
-import { ShieldCheck, Target } from "lucide-react-native";
+import { ShieldCheck } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
-import { Card, Chip, EmptyState, Kicker, Screen, Txt } from "@/ui";
+import { Screen, Txt } from "@/ui";
+import { BrandMark } from "@/ui/brand-mark";
+import { Ledger, Masthead, UnderlineTabs } from "@/ui/dossier";
 
 import { useAppliedMissions } from "./applied";
 import { MissionCard } from "./components/MissionCard";
@@ -28,43 +31,46 @@ export function MissionsScreen() {
 
   return (
     <Screen>
-      <View style={styles.heading}>
-        <Kicker>{t("missions_kicker")}</Kicker>
-        <Txt variant="title">{t("missions_title")}</Txt>
-        <Txt variant="body" color={theme.textSecondary}>
-          {t("missions_subtitle")}
-        </Txt>
-      </View>
+      <Masthead
+        overline={t("missions_kicker")}
+        title={t("missions_title")}
+        subtitle={t("missions_subtitle")}
+      />
 
-      <View style={[styles.note, { backgroundColor: theme.surface }]}>
-        <ShieldCheck size={16} color={theme.accentInk} />
-        <Txt variant="small" color={theme.textSecondary} style={styles.noteText}>
+      <View style={styles.note}>
+        <View style={[styles.noteFio, { backgroundColor: palette.teal }]} />
+        <ShieldCheck size={18} color={theme.accentInk} strokeWidth={1.8} />
+        <Txt variant="small" color={theme.textSecondary} style={styles.flex}>
           {t("missions_note")}
         </Txt>
       </View>
 
-      <View style={styles.filters}>
-        <Chip
-          label={t("mission_filter_all")}
-          active={filter === "all"}
-          onPress={() => setFilter("all")}
-        />
-        <Chip
-          label={t("mission_filter_field")}
-          active={filter === "field"}
-          onPress={() => setFilter("field")}
-        />
-        <Chip
-          label={t("mission_filter_remote")}
-          active={filter === "remote"}
-          onPress={() => setFilter("remote")}
-        />
-      </View>
+      <Ledger
+        cells={[
+          { value: DEMO_MISSIONS.length, label: t("mission_filter_all") },
+          {
+            value: DEMO_MISSIONS.filter((m) => m.fieldwork).length,
+            label: t("mission_filter_field"),
+          },
+          { value: applied.length, label: t("mission_applied"), accent: true },
+        ]}
+      />
+
+      <UnderlineTabs
+        value={filter}
+        onChange={setFilter}
+        options={[
+          { value: "all", label: t("mission_filter_all") },
+          { value: "field", label: t("mission_filter_field") },
+          { value: "remote", label: t("mission_filter_remote") },
+        ]}
+      />
 
       {missions.length === 0 ? (
-        <Card>
-          <EmptyState icon={Target} title={t("mission_empty")} body={t("missions_subtitle")} />
-        </Card>
+        <View style={styles.empty}>
+          <BrandMark size={56} />
+          <Txt variant="bodyStrong">{t("mission_empty")}</Txt>
+        </View>
       ) : (
         <View style={styles.list}>
           {missions.map((mission) => (
@@ -83,15 +89,9 @@ export function MissionsScreen() {
 }
 
 const styles = StyleSheet.create({
-  heading: { gap: Spacing.two },
-  note: {
-    flexDirection: "row",
-    alignItems: "flex-start",
-    gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: 12,
-  },
-  noteText: { flex: 1 },
-  filters: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
-  list: { gap: Spacing.two },
+  flex: { flex: 1 },
+  note: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.two, paddingLeft: 12 },
+  noteFio: { position: "absolute", left: 0, top: 2, bottom: 2, width: 2, borderRadius: 1 },
+  empty: { alignItems: "center", gap: Spacing.two, paddingVertical: Spacing.five },
+  list: { gap: Spacing.three },
 });

@@ -1,22 +1,17 @@
 import { palette } from "@pww/design-tokens";
 import { Image } from "expo-image";
 import { useRouter } from "expo-router";
-import { ArrowUpRight } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
-import Animated, {
-  FadeInDown,
-  useAnimatedStyle,
-  useSharedValue,
-  withSpring,
-} from "react-native-reanimated";
+import Animated, { FadeInDown } from "react-native-reanimated";
 
-import { Fonts, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { type MessageKey, useI18n } from "@/i18n";
 import { formatShortDate } from "@/lib/format";
 import { Button, Screen, Txt } from "@/ui";
 import { BrandMark } from "@/ui/brand-mark";
+import { BrandCallout, Ledger, Masthead, UnderlineTabs } from "@/ui/dossier";
 
 import { type FieldCapture, type FieldCaptureStatus, useFieldCaptures } from "./store";
 
@@ -71,23 +66,23 @@ export function FieldHomeScreen() {
 
   return (
     <Screen>
-      <View style={styles.masthead}>
-        <Txt variant="mono" color={theme.muted} style={styles.overline}>
-          {t("fc_home_kicker")}
-        </Txt>
-        <Txt variant="display">{t("fc_home_title")}</Txt>
-      </View>
+      <Masthead overline={t("fc_home_kicker")} title={t("fc_home_title")} />
 
-      <NewRecord onPress={() => open("new")} />
+      <BrandCallout
+        overline={t("fc_new")}
+        title={t("fc_new_question")}
+        hint={t("fc_new_hint")}
+        onPress={() => open("new")}
+      />
 
       {/* Livro de registo: três números e o estado da rede numa só linha. */}
-      <View style={[styles.ledger, { borderColor: theme.text }]}>
-        <LedgerCell value={captures.length} label={t("fc_stat_total")} />
-        <View style={[styles.ledgerRule, { backgroundColor: theme.border }]} />
-        <LedgerCell value={pendingSync} label={t("fc_stat_queued")} accent />
-        <View style={[styles.ledgerRule, { backgroundColor: theme.border }]} />
-        <LedgerCell value={proofs} label={t("fc_stat_photos")} />
-      </View>
+      <Ledger
+        cells={[
+          { value: captures.length, label: t("fc_stat_total") },
+          { value: pendingSync, label: t("fc_stat_queued"), accent: pendingSync > 0 },
+          { value: proofs, label: t("fc_stat_photos") },
+        ]}
+      />
       <View style={styles.syncLine}>
         <View
           style={[
@@ -103,25 +98,14 @@ export function FieldHomeScreen() {
       </View>
 
       {captures.length > 0 ? (
-        <View style={[styles.tabs, { borderBottomColor: theme.border }]}>
-          {(["all", "draft", "queued"] as const).map((key) => {
-            const active = filter === key;
-            return (
-              <Pressable
-                key={key}
-                onPress={() => setFilter(key)}
-                accessibilityRole="tab"
-                accessibilityState={{ selected: active }}
-                hitSlop={8}
-                style={[styles.tab, active && { borderBottomColor: theme.text }]}
-              >
-                <Txt variant="smallStrong" color={active ? theme.text : theme.muted}>
-                  {t(key === "all" ? "fc_filter_all" : STATUS_LABEL[key])}
-                </Txt>
-              </Pressable>
-            );
-          })}
-        </View>
+        <UnderlineTabs
+          value={filter}
+          onChange={setFilter}
+          options={(["all", "draft", "queued"] as const).map((key) => ({
+            value: key,
+            label: t(key === "all" ? "fc_filter_all" : STATUS_LABEL[key]),
+          }))}
+        />
       ) : null}
 
       {captures.length === 0 ? (
@@ -165,62 +149,6 @@ export function FieldHomeScreen() {
         </View>
       )}
     </Screen>
-  );
-}
-
-/** Entrada única e grande: a pergunta da marca, com o símbolo a sair do cartão. */
-function NewRecord({ onPress }: { onPress: () => void }) {
-  const { t } = useI18n();
-  const scale = useSharedValue(1);
-  const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
-  return (
-    <Pressable
-      onPress={onPress}
-      onPressIn={() => {
-        scale.value = withSpring(0.98, { damping: 18, stiffness: 260 });
-      }}
-      onPressOut={() => {
-        scale.value = withSpring(1, { damping: 18, stiffness: 260 });
-      }}
-      accessibilityRole="button"
-      accessibilityLabel={t("fc_new")}
-    >
-      <Animated.View style={[styles.newCard, style]}>
-        <View style={styles.newMark} pointerEvents="none">
-          <BrandMark size={190} tone="inverted" />
-        </View>
-        <Txt variant="mono" color={palette.teal} style={styles.overline}>
-          {t("fc_new")}
-        </Txt>
-        <Txt variant="title" color={palette.white} style={styles.newTitle}>
-          {t("fc_new_question")}
-        </Txt>
-        <View style={styles.newFoot}>
-          <Txt variant="small" color="rgba(255,255,255,0.6)" style={styles.flex}>
-            {t("fc_new_hint")}
-          </Txt>
-          <View style={styles.newGo}>
-            <ArrowUpRight size={22} color={palette.obsidian} strokeWidth={2.6} />
-          </View>
-        </View>
-      </Animated.View>
-    </Pressable>
-  );
-}
-
-function LedgerCell({ value, label, accent }: { value: number; label: string; accent?: boolean }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.ledgerCell}>
-      <Txt
-        style={[styles.ledgerValue, { color: accent && value > 0 ? theme.accentInk : theme.text }]}
-      >
-        {String(value).padStart(2, "0")}
-      </Txt>
-      <Txt variant="mono" color={theme.muted} style={styles.ledgerLabel}>
-        {label}
-      </Txt>
-    </View>
   );
 }
 
@@ -362,52 +290,8 @@ const styles = StyleSheet.create({
   fill: { width: "100%", height: "100%" },
   center: { textAlign: "center" },
   pressed: { opacity: 0.85 },
-  overline: { fontSize: 10, letterSpacing: 1.4, textTransform: "uppercase" },
-  masthead: { gap: Spacing.one, marginTop: Spacing.two },
-  newCard: {
-    backgroundColor: palette.obsidian,
-    borderRadius: 10,
-    padding: Spacing.four,
-    minHeight: 190,
-    overflow: "hidden",
-    gap: Spacing.two,
-  },
-  newMark: { position: "absolute", right: -46, top: -18, opacity: 0.16 },
-  newTitle: { maxWidth: "78%", marginTop: Spacing.one },
-  newFoot: {
-    flexDirection: "row",
-    alignItems: "flex-end",
-    gap: Spacing.three,
-    marginTop: "auto",
-  },
-  newGo: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: palette.teal,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  ledger: {
-    flexDirection: "row",
-    alignItems: "stretch",
-    borderTopWidth: 2,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: Spacing.three,
-  },
-  ledgerCell: { flex: 1, gap: 2, paddingHorizontal: Spacing.two },
-  ledgerRule: { width: StyleSheet.hairlineWidth },
-  ledgerValue: { fontFamily: Fonts.heading, fontSize: 30, lineHeight: 34, letterSpacing: -1 },
-  ledgerLabel: { fontSize: 9, letterSpacing: 1.1, textTransform: "uppercase" },
   syncLine: { flexDirection: "row", alignItems: "center", gap: Spacing.two, marginTop: -8 },
   syncDot: { width: 7, height: 7, borderRadius: 4 },
-  tabs: { flexDirection: "row", gap: Spacing.four, borderBottomWidth: StyleSheet.hairlineWidth },
-  tab: {
-    minHeight: 44,
-    justifyContent: "center",
-    borderBottomWidth: 2,
-    borderBottomColor: "transparent",
-  },
   empty: { alignItems: "center", gap: Spacing.two, paddingVertical: Spacing.six },
   masonry: { flexDirection: "row", gap: 10, alignItems: "flex-start" },
   column: { flex: 1, gap: 10 },

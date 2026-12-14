@@ -2,12 +2,14 @@ import type { DiscoveryCategory } from "@pww/shared";
 import { useRouter } from "expo-router";
 import { Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { ScrollView, StyleSheet, View } from "react-native";
-import { Radius, Spacing } from "@/constants/theme";
+import { StyleSheet, TextInput, View } from "react-native";
+import { Fonts, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { categoryLabel } from "@/lib/labels";
-import { Card, Chip, EmptyState, Input, Screen, ScreenHeader, Txt } from "@/ui";
+import { Screen, Txt } from "@/ui";
+import { BrandMark } from "@/ui/brand-mark";
+import { Masthead, Overline, UnderlineTabs } from "@/ui/dossier";
 
 import { DiscoveryCard } from "./components/DiscoveryCard";
 import { DEMO_DISCOVERIES } from "./data";
@@ -39,62 +41,54 @@ export function DiscoverScreen() {
 
   return (
     <Screen>
-      <ScreenHeader
-        kicker={t("discover_kicker")}
+      <Masthead
+        overline={t("discover_kicker")}
         title={t("discover_title")}
         subtitle={t("discover_subtitle")}
       />
 
-      <View style={styles.searchWrap}>
-        <Search size={17} color={theme.muted} style={styles.searchIcon} />
-        <Input
+      <View style={[styles.search, { borderBottomColor: theme.text }]}>
+        <Search size={20} color={theme.text} strokeWidth={2} />
+        <TextInput
           value={query}
           onChangeText={setQuery}
           placeholder={t("discover_search")}
+          placeholderTextColor={theme.muted}
           returnKeyType="search"
           autoCorrect={false}
-          style={styles.searchInput}
+          style={[styles.searchInput, { color: theme.text }]}
           accessibilityLabel={t("common_search")}
         />
       </View>
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        <Chip
-          label={t("common_all")}
-          active={category === "all"}
-          onPress={() => setCategory("all")}
-        />
-        {categories.map((item) => (
-          <Chip
-            key={item}
-            label={categoryLabel(t, item)}
-            active={category === item}
-            onPress={() => setCategory(item)}
-          />
-        ))}
-      </ScrollView>
+      <UnderlineTabs
+        scroll
+        value={category}
+        onChange={setCategory}
+        options={[
+          { value: "all" as const, label: t("common_all") },
+          ...categories.map((item) => ({ value: item, label: categoryLabel(t, item) })),
+        ]}
+      />
 
-      <Txt variant="caption" color={theme.muted}>
+      <Overline>
         {t(results.length === 1 ? "results_one" : "results_many", { n: results.length })}
-      </Txt>
+      </Overline>
 
       {results.length === 0 ? (
-        <Card>
-          <EmptyState
-            icon={Search}
-            title={t("discover_empty_title")}
-            body={t("discover_empty_body")}
-          />
-        </Card>
+        <View style={styles.empty}>
+          <BrandMark size={56} />
+          <Txt variant="bodyStrong">{t("discover_empty_title")}</Txt>
+          <Txt variant="small" color={theme.textSecondary} style={styles.center}>
+            {t("discover_empty_body")}
+          </Txt>
+        </View>
       ) : (
-        <View style={styles.list}>
-          {results.map((discovery) => (
+        <View style={[styles.list, { borderTopColor: theme.text }]}>
+          {results.map((discovery, index) => (
             <DiscoveryCard
               key={discovery.id}
+              index={index}
               discovery={discovery}
               onPress={() => router.push({ pathname: "/d/[id]", params: { id: discovery.id } })}
             />
@@ -106,9 +100,15 @@ export function DiscoverScreen() {
 }
 
 const styles = StyleSheet.create({
-  searchWrap: { justifyContent: "center" },
-  searchIcon: { position: "absolute", left: 14, zIndex: 1 },
-  searchInput: { paddingLeft: 40, borderRadius: Radius.pill },
-  chips: { gap: Spacing.two, paddingRight: Spacing.three },
-  list: { gap: Spacing.two },
+  center: { textAlign: "center" },
+  search: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 10,
+    borderBottomWidth: 2,
+    minHeight: 52,
+  },
+  searchInput: { flex: 1, fontFamily: Fonts.headingSemi, fontSize: 18, paddingVertical: 10 },
+  empty: { alignItems: "center", gap: Spacing.two, paddingVertical: Spacing.five },
+  list: { borderTopWidth: 2 },
 });

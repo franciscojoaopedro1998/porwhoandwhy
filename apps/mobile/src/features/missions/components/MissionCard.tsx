@@ -1,14 +1,20 @@
-import { CalendarClock, Check, MapPin, Users, Wifi } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { Pressable, StyleSheet, View } from "react-native";
-import { Spacing } from "@/constants/theme";
+
+import { Fonts, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatAOA, formatShortDate } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
-import { Badge, Button, Card, ProgressBar, Txt } from "@/ui";
+import { Button, Txt } from "@/ui";
+import { Overline, Stamp } from "@/ui/dossier";
 
 import type { Mission } from "../data";
 
+/**
+ * Ordem de serviço: contorno a preto, cabeçalho em mono (tipo, região, referência), valor em
+ * destaque, vagas em marcas de contagem e talão perfurado com a acção.
+ */
 export function MissionCard({
   mission,
   applied,
@@ -24,7 +30,9 @@ export function MissionCard({
 }) {
   const theme = useTheme();
   const { t, locale } = useI18n();
-  const fill = Math.round((mission.slots.taken / mission.slots.total) * 100);
+  const { taken, total } = mission.slots;
+  const ticks = Math.min(total, 20);
+  const filled = Math.round((taken / total) * ticks);
 
   return (
     <Pressable
@@ -33,109 +41,110 @@ export function MissionCard({
       accessibilityLabel={mission.title}
       style={({ pressed }) => pressed && styles.pressed}
     >
-      <Card>
-        <View style={styles.topRow}>
-          <Badge
-            label={mission.fieldwork ? t("mission_field") : t("mission_remote")}
-            tone="teal"
-            dot
-          />
-          <Txt variant="mono" color={theme.muted}>
-            {mission.ref}
-          </Txt>
+      <View style={[styles.card, { borderColor: theme.text, backgroundColor: theme.card }]}>
+        <View style={[styles.head, { borderBottomColor: theme.border }]}>
+          <Overline color={theme.accentInk} numberOfLines={1}>
+            {mission.fieldwork ? t("mission_field") : t("mission_remote")} · {mission.region}
+          </Overline>
+          <Overline>{mission.ref}</Overline>
         </View>
 
-        <View style={styles.titleBlock}>
-          <Txt variant="cardTitle">{mission.title}</Txt>
+        <View style={styles.body}>
+          <Txt variant="heading">{mission.title}</Txt>
           <Txt variant="caption" color={theme.muted}>
             {t("mission_by", { org: mission.organization })}
           </Txt>
-        </View>
-
-        {!compact ? (
-          <Txt variant="small" color={theme.textSecondary} numberOfLines={3}>
-            {mission.summary}
-          </Txt>
-        ) : null}
-
-        <View style={[styles.stats, { borderColor: theme.border }]}>
-          <View style={styles.stat}>
-            <Txt variant="caption" color={theme.muted}>
-              {t("mission_budget")}
+          {!compact ? (
+            <Txt
+              variant="small"
+              color={theme.textSecondary}
+              numberOfLines={3}
+              style={styles.summary}
+            >
+              {mission.summary}
             </Txt>
-            <Txt variant="smallStrong">{formatAOA(mission.budget, locale)}</Txt>
-          </View>
-          <View style={styles.stat}>
-            <Txt variant="caption" color={theme.muted}>
-              {t("mission_deadline")}
-            </Txt>
-            <View style={styles.statValue}>
-              <CalendarClock size={12} color={theme.textSecondary} />
+          ) : null}
+
+          <View style={styles.figures}>
+            <View style={styles.figureMain}>
+              <Overline>{t("mission_budget")}</Overline>
+              <Txt style={[styles.budget, { color: theme.text }]}>
+                {formatAOA(mission.budget, locale)}
+              </Txt>
+            </View>
+            <View style={[styles.figure, { borderLeftColor: theme.border }]}>
+              <Overline>{t("mission_deadline")}</Overline>
               <Txt variant="smallStrong">{formatShortDate(mission.deadline, locale)}</Txt>
             </View>
           </View>
-          <View style={styles.stat}>
-            <Txt variant="caption" color={theme.muted}>
-              {t("mission_slots")}
-            </Txt>
-            <View style={styles.statValue}>
-              <Users size={12} color={theme.textSecondary} />
-              <Txt variant="smallStrong">
-                {t("mission_slots_value", {
-                  taken: mission.slots.taken,
-                  total: mission.slots.total,
-                })}
-              </Txt>
+
+          <View style={styles.slots}>
+            <Overline>
+              {t("mission_slots")} · {t("mission_slots_value", { taken, total })}
+            </Overline>
+            <View style={styles.ticks} accessibilityElementsHidden>
+              {Array.from({ length: ticks }, (_, i) => i).map((i) => (
+                <View
+                  key={`tick-${mission.id}-${i}`}
+                  style={[styles.tick, { backgroundColor: i < filled ? theme.text : theme.border }]}
+                />
+              ))}
             </View>
           </View>
         </View>
 
-        <ProgressBar value={fill} />
-
-        <View style={styles.footer}>
-          <View style={styles.footerMeta}>
-            <Badge label={categoryLabel(t, mission.category)} />
-            <View style={styles.region}>
-              <MapPin size={11} color={theme.muted} />
-              <Txt variant="caption" color={theme.muted}>
-                {mission.region}
-              </Txt>
-            </View>
+        {!compact ? (
+          <View style={[styles.stub, { borderTopColor: theme.border }]}>
+            <Overline numberOfLines={1}>{categoryLabel(t, mission.category)}</Overline>
+            {applied ? (
+              <View style={styles.appliedRow}>
+                <Check size={14} color={theme.accentInk} strokeWidth={2.6} />
+                <Stamp label={t("mission_applied")} tone="teal" tilt={-3} />
+              </View>
+            ) : (
+              <Button label={t("mission_apply")} size="sm" variant="primary" onPress={onApply} />
+            )}
           </View>
-          <Button
-            label={applied ? t("mission_applied") : t("mission_apply")}
-            size="sm"
-            variant={applied ? "secondary" : "primary"}
-            icon={applied ? Check : undefined}
-            onPress={onApply}
-            disabled={applied}
-          />
-        </View>
-      </Card>
+        ) : null}
+      </View>
     </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  pressed: { opacity: 0.78 },
-  topRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  titleBlock: { gap: 3 },
-  stats: {
+  pressed: { opacity: 0.75 },
+  card: { borderWidth: 1.5, borderRadius: 8, overflow: "hidden" },
+  head: {
     flexDirection: "row",
+    justifyContent: "space-between",
     gap: Spacing.two,
-    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
     borderBottomWidth: StyleSheet.hairlineWidth,
-    paddingVertical: Spacing.two + 2,
   },
-  stat: { flex: 1, gap: 3 },
-  statValue: { flexDirection: "row", alignItems: "center", gap: 4 },
-  footer: {
+  body: { padding: Spacing.three, gap: 4 },
+  summary: { marginTop: Spacing.one },
+  figures: { flexDirection: "row", marginTop: Spacing.three },
+  figureMain: { flex: 1.4, gap: 2 },
+  figure: {
+    flex: 1,
+    gap: 4,
+    paddingLeft: Spacing.three,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+  },
+  budget: { fontFamily: Fonts.heading, fontSize: 24, letterSpacing: -0.6 },
+  slots: { gap: 6, marginTop: Spacing.three },
+  ticks: { flexDirection: "row", gap: 3 },
+  tick: { flex: 1, height: 8, borderRadius: 1 },
+  stub: {
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
     gap: Spacing.two,
-    marginTop: 2,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.two,
+    borderTopWidth: 1,
+    borderStyle: "dashed",
   },
-  footerMeta: { flexDirection: "row", alignItems: "center", gap: Spacing.two, flexShrink: 1 },
-  region: { flexDirection: "row", alignItems: "center", gap: 3 },
+  appliedRow: { flexDirection: "row", alignItems: "center", gap: 6 },
 });

@@ -1,9 +1,9 @@
 import { useRouter } from "expo-router";
-import { ArrowRight, BadgeCheck, Bell, MapPin, Plus, Sparkles } from "lucide-react-native";
+import { ArrowUpRight, Bell } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, View } from "react-native";
+import { Pressable, StyleSheet, View } from "react-native";
 
-import { Radius, Spacing } from "@/constants/theme";
+import { Fonts, Spacing } from "@/constants/theme";
 import { useAuth } from "@/features/auth";
 import { draftAsDiscovery, useDrafts } from "@/features/capture";
 import { DEMO_DISCOVERIES, type Discovery, discoveriesByAuthor } from "@/features/discover";
@@ -15,18 +15,17 @@ import { demoMember } from "@/features/profile";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatAOA, formatShortDate } from "@/lib/format";
+import { Avatar, IconButton, Screen, Txt } from "@/ui";
+import { BrandMark } from "@/ui/brand-mark";
 import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  Chip,
-  IconButton,
-  Kicker,
-  Screen,
-  SectionHeader,
-  Txt,
-} from "@/ui";
+  BrandCallout,
+  Ledger,
+  Masthead,
+  Overline,
+  SectionRule,
+  ThreadMark,
+  UnderlineTabs,
+} from "@/ui/dossier";
 
 import { type FeedEntry, FeedMasonry } from "./components/FeedMasonry";
 
@@ -128,164 +127,117 @@ export function HomeScreen() {
   return (
     <Screen>
       <View style={styles.topBar}>
+        <BrandMark size={30} />
         <View style={styles.greeting}>
-          <Txt variant="kicker" color={theme.muted}>
-            {t("app_member_area")}
-          </Txt>
-          <Txt variant="bodyStrong">
+          <Overline>{t("app_member_area")}</Overline>
+          <Txt variant="bodyStrong" numberOfLines={1}>
             {luandaGreeting(t)}, {firstName}.
           </Txt>
         </View>
-        <View style={styles.topActions}>
-          <View>
-            <IconButton
-              icon={Bell}
-              label={t("notif_title")}
-              onPress={() => router.push("/notifications")}
-            />
-            {unread > 0 ? (
-              <View style={[styles.unreadDot, { backgroundColor: theme.accent }]} />
-            ) : null}
-          </View>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={t("nav_profile")}
-            onPress={() => router.navigate("/profile")}
-          >
-            <Avatar name={session?.user.name ?? demoMember.fullName} />
-          </Pressable>
+        <View>
+          <IconButton
+            icon={Bell}
+            label={t("notif_title")}
+            onPress={() => router.push("/notifications")}
+          />
+          {unread > 0 ? (
+            <View style={[styles.unreadDot, { backgroundColor: theme.accent }]} />
+          ) : null}
         </View>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t("nav_profile")}
+          onPress={() => router.navigate("/profile")}
+        >
+          <Avatar name={session?.user.name ?? demoMember.fullName} />
+        </Pressable>
       </View>
 
-      <View style={styles.heroText}>
-        <Kicker color={theme.accentInk}>{t("feed_kicker")}</Kicker>
-        <Txt variant="display">{t("feed_title")}</Txt>
-        <Txt variant="body" color={theme.textSecondary}>
-          {t("feed_subtitle")}
-        </Txt>
-      </View>
+      <Masthead overline={t("feed_kicker")} title={t("feed_title")} subtitle={t("feed_subtitle")} />
 
-      <Pressable
-        onPress={() => router.navigate("/submit")}
-        accessibilityRole="button"
-        accessibilityLabel={t("quick_cta")}
-        style={({ pressed }) => pressed && styles.pressed}
-      >
-        <Card variant="ink" style={styles.quickCard}>
-          <View style={styles.quickText}>
-            <Kicker color={theme.accent}>{t("quick_kicker")}</Kicker>
-            <Txt variant="heading" color={theme.inkForeground}>
-              {t("quick_title")}
-            </Txt>
-            <Txt variant="caption" color="#B9BEBE">
-              {t("quick_body")}
-            </Txt>
-          </View>
-          <View style={[styles.quickButton, { backgroundColor: theme.accent }]}>
-            <Plus size={26} color={theme.ink} strokeWidth={2.4} />
-          </View>
-        </Card>
-      </Pressable>
+      <BrandCallout
+        overline={t("fc_new")}
+        title={t("fc_new_question")}
+        hint={t("fc_new_hint")}
+        onPress={() => router.push({ pathname: "/capture/[id]", params: { id: "new" } })}
+      />
 
-      <ScrollView
-        horizontal
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.chips}
-      >
-        <Chip
-          label={t("feed_all")}
-          icon={Sparkles}
-          active={filter === "all"}
-          onPress={() => setFilter("all")}
-        />
-        <Chip
-          label={t("feed_nearby")}
-          icon={MapPin}
-          active={filter === "nearby"}
-          onPress={() => setFilter("nearby")}
-        />
-        <Chip
-          label={t("feed_verified")}
-          icon={BadgeCheck}
-          active={filter === "verified"}
-          onPress={() => setFilter("verified")}
-        />
-      </ScrollView>
+      <Ledger
+        cells={[
+          { value: mine.length, label: t("stat_discoveries") },
+          { value: verified.length, label: t("stat_verified"), accent: true },
+          { value: applied.length, label: t("stat_missions") },
+        ]}
+      />
 
       <View style={styles.section}>
-        <SectionHeader
+        <SectionRule
+          index={1}
           title={t("feed_section")}
           actionLabel={t("home_view_all")}
           onAction={() => router.navigate("/discover")}
         />
+        <UnderlineTabs
+          value={filter}
+          onChange={setFilter}
+          options={[
+            { value: "all", label: t("feed_all") },
+            { value: "nearby", label: t("feed_nearby") },
+            { value: "verified", label: t("feed_verified") },
+          ]}
+        />
         {entries.length === 0 ? (
-          <Card variant="surface">
+          <View style={styles.empty}>
+            <BrandMark size={56} />
             <Txt variant="bodyStrong">{t("feed_empty_title")}</Txt>
-            <Txt variant="small" color={theme.textSecondary}>
+            <Txt variant="small" color={theme.textSecondary} style={styles.center}>
               {t("feed_empty_body")}
             </Txt>
-            <Button
-              label={t("quick_cta")}
-              icon={Plus}
-              variant="primary"
-              onPress={() => router.navigate("/submit")}
-            />
-          </Card>
+          </View>
         ) : (
           <FeedMasonry
             entries={entries}
             onOpenDiscovery={openDiscovery}
-            onCapture={() => router.navigate("/submit")}
+            onCapture={() => router.push({ pathname: "/capture/[id]", params: { id: "new" } })}
           />
         )}
       </View>
 
-      <View style={styles.statsRow}>
-        <StatTile label={t("stat_discoveries")} value={mine.length} />
-        <StatTile label={t("stat_verified")} value={verified.length} accent />
-        <StatTile label={t("stat_missions")} value={applied.length} />
-      </View>
-
       <View style={styles.section}>
-        <SectionHeader
+        <SectionRule
+          index={2}
           title={t("opportunities_title")}
           actionLabel={t("home_view_all")}
           onAction={() => router.navigate("/missions")}
         />
-        <View style={styles.cards}>
-          {opportunities.map((mission) => (
+        <View>
+          {opportunities.map((mission, index) => (
             <Pressable
               key={mission.id}
               onPress={() => router.push({ pathname: "/m/[id]", params: { id: mission.id } })}
               accessibilityRole="button"
-              style={({ pressed }) => pressed && styles.pressed}
+              accessibilityLabel={mission.title}
+              style={({ pressed }) => [
+                styles.order,
+                { borderBottomColor: theme.border },
+                pressed && styles.pressed,
+              ]}
             >
-              <Card>
-                <View style={styles.opportunityTop}>
-                  <Badge
-                    label={mission.fieldwork ? t("mission_field") : t("mission_remote")}
-                    tone="teal"
-                    dot
-                  />
-                  <View style={styles.region}>
-                    <MapPin size={11} color={theme.muted} />
-                    <Txt variant="caption" color={theme.muted}>
-                      {mission.region}
-                    </Txt>
-                  </View>
-                </View>
+              <Overline color={theme.accentInk}>{String(index + 1).padStart(2, "0")}</Overline>
+              <View style={styles.flex}>
+                <Overline numberOfLines={1}>
+                  {mission.fieldwork ? t("mission_field") : t("mission_remote")} · {mission.region}
+                </Overline>
                 <Txt variant="cardTitle">{mission.title}</Txt>
                 <Txt variant="caption" color={theme.muted}>
-                  {t("mission_by", { org: mission.organization })}
+                  {t("mission_by", { org: mission.organization })} · {t("mission_deadline")}{" "}
+                  {formatShortDate(mission.deadline, locale)}
                 </Txt>
-                <View style={styles.opportunityFooter}>
-                  <Txt variant="smallStrong">{formatAOA(mission.budget, locale)}</Txt>
-                  <Txt variant="caption" color={theme.muted}>
-                    {t("mission_deadline")} · {formatShortDate(mission.deadline, locale)}
-                  </Txt>
-                  <ArrowRight size={15} color={theme.text} />
-                </View>
-              </Card>
+              </View>
+              <View style={styles.amount}>
+                <Txt style={styles.amountValue}>{formatAOA(mission.budget, locale)}</Txt>
+                <ArrowUpRight size={16} color={theme.text} />
+              </View>
             </Pressable>
           ))}
         </View>
@@ -295,53 +247,32 @@ export function HomeScreen() {
         onPress={() => router.push("/assistant")}
         accessibilityRole="button"
         accessibilityLabel={t("assistant_cta")}
-        style={({ pressed }) => pressed && styles.pressed}
+        style={({ pressed }) => [
+          styles.assistant,
+          { borderColor: theme.text },
+          pressed && styles.pressed,
+        ]}
       >
-        <Card variant="accent" style={styles.assistantCard}>
-          <View style={[styles.assistantIcon, { backgroundColor: theme.background }]}>
-            <Sparkles size={18} color={theme.accentInk} />
-          </View>
-          <View style={styles.assistantText}>
-            <Txt variant="cardTitle">{t("assistant_title")}</Txt>
-            <Txt variant="small" color={theme.textSecondary}>
-              {t("assistant_body")}
-            </Txt>
-            <Txt variant="smallStrong" color={theme.accentInk} style={styles.assistantCta}>
-              {t("assistant_cta")} →
-            </Txt>
-          </View>
-        </Card>
+        <ThreadMark width={34} />
+        <View style={styles.flex}>
+          <Overline color={theme.accentInk}>{t("assistant_kicker")}</Overline>
+          <Txt variant="cardTitle">{t("assistant_title")}</Txt>
+          <Txt variant="small" color={theme.textSecondary}>
+            {t("assistant_body")}
+          </Txt>
+        </View>
+        <ArrowUpRight size={18} color={theme.text} />
       </Pressable>
     </Screen>
   );
 }
 
-function StatTile({
-  label,
-  value,
-  accent = false,
-}: {
-  label: string;
-  value: number;
-  accent?: boolean;
-}) {
-  const theme = useTheme();
-  return (
-    <View style={[styles.statTile, { borderColor: theme.border }]}>
-      <Txt style={[styles.statValue, { color: accent ? theme.accentInk : theme.text }]}>
-        {String(value).padStart(2, "0")}
-      </Txt>
-      <Txt variant="caption" color={theme.muted} numberOfLines={1}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
-
 const styles = StyleSheet.create({
-  topBar: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  greeting: { gap: 1 },
-  topActions: { flexDirection: "row", alignItems: "center", gap: Spacing.two },
+  flex: { flex: 1 },
+  center: { textAlign: "center" },
+  pressed: { opacity: 0.7 },
+  topBar: { flexDirection: "row", alignItems: "center", gap: Spacing.three },
+  greeting: { flex: 1, gap: 1 },
   unreadDot: {
     position: "absolute",
     top: 1,
@@ -352,50 +283,23 @@ const styles = StyleSheet.create({
     borderWidth: 2,
     borderColor: "#FFFFFF",
   },
-  heroText: { gap: Spacing.two },
-  quickCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.three,
-    minHeight: 118,
-  },
-  quickText: { flex: 1, gap: 4 },
-  quickButton: {
-    width: 54,
-    height: 54,
-    borderRadius: 27,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  chips: { gap: Spacing.two, paddingRight: Spacing.three },
   section: { gap: Spacing.three },
-  statsRow: { flexDirection: "row", gap: Spacing.two },
-  statTile: {
-    flex: 1,
-    borderWidth: 1,
-    borderRadius: Radius.md,
-    padding: Spacing.three,
-    gap: Spacing.one,
-  },
-  statValue: { fontFamily: "Manrope_800ExtraBold", fontSize: 27, letterSpacing: -0.8 },
-  pressed: { opacity: 0.75 },
-  cards: { gap: Spacing.two },
-  opportunityTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  region: { flexDirection: "row", alignItems: "center", gap: 3 },
-  opportunityFooter: {
+  empty: { alignItems: "center", gap: Spacing.two, paddingVertical: Spacing.five },
+  order: {
     flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.two,
-    marginTop: Spacing.one,
+    alignItems: "flex-start",
+    gap: Spacing.three,
+    paddingVertical: Spacing.three,
+    borderBottomWidth: StyleSheet.hairlineWidth,
   },
-  assistantCard: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.three },
-  assistantIcon: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
-    alignItems: "center",
-    justifyContent: "center",
+  amount: { alignItems: "flex-end", gap: Spacing.two },
+  amountValue: { fontFamily: Fonts.mono, fontSize: 12 },
+  assistant: {
+    flexDirection: "row",
+    alignItems: "flex-start",
+    gap: Spacing.three,
+    padding: Spacing.three,
+    borderWidth: 1.5,
+    borderRadius: 8,
   },
-  assistantText: { flex: 1, gap: 3 },
-  assistantCta: { marginTop: Spacing.one },
 });

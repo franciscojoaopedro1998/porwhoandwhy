@@ -204,7 +204,8 @@ export const pt = {
   profile_settings: "Definições",
   profile_help: "Ajuda e suporte",
   profile_about: "Sobre",
-  profile_about_body: "POR WHO? & WHY? liga quem descobre a quem cria valor.",
+  profile_about_body:
+    "POR WHO? & WHY? é uma rede de verificação no terreno: confirma produtores e pequenos negócios e liga-os a quem compra, empresta ou apoia.",
   profile_version: "Versão {v}",
   profile_qr_note: "QR do cartão público de verificação",
   profile_logout: "Terminar sessão",
@@ -674,7 +675,8 @@ export const en: Record<MessageKey, string> = {
   profile_settings: "Settings",
   profile_help: "Help and support",
   profile_about: "About",
-  profile_about_body: "POR WHO? & WHY? connects those who discover with those who create value.",
+  profile_about_body:
+    "POR WHO? & WHY? is a field verification network: it confirms producers and small businesses and connects them to those who buy, lend or support.",
   profile_version: "Version {v}",
   profile_qr_note: "QR for the public verification card",
   profile_logout: "Sign out",

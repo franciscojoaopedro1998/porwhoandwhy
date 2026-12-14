@@ -8,6 +8,7 @@ import { useI18n } from "@/i18n";
 import { roleLabel } from "@/lib/labels";
 import { Txt } from "@/ui";
 import { BrandLockup, BrandMark } from "@/ui/brand-mark";
+import { Stamp } from "@/ui/dossier";
 
 import type { Member } from "../data";
 
@@ -26,13 +27,8 @@ export function IdentityCard({ member }: { member: Member }) {
       </View>
 
       <View style={styles.topRow}>
-        <BrandLockup size={24} tone="inverted" category />
-        <View style={[styles.statusPill, { backgroundColor: theme.accent }]}>
-          <View style={[styles.statusDot, { backgroundColor: theme.ink }]} />
-          <Txt variant="caption" color={theme.ink} style={styles.statusLabel}>
-            {t("profile_active")}
-          </Txt>
-        </View>
+        <BrandLockup size={24} tone="inverted" />
+        <Stamp label={t("profile_active")} tone="teal" solid tilt={-4} />
       </View>
 
       <View style={styles.bottomRow}>
@@ -73,7 +69,7 @@ export function IdentityCard({ member }: { member: Member }) {
 const styles = StyleSheet.create({
   card: {
     aspectRatio: 1.586,
-    borderRadius: Radius.xl,
+    borderRadius: 12,
     padding: Spacing.three + 2,
     justifyContent: "space-between",
     overflow: "hidden",
@@ -85,16 +81,6 @@ const styles = StyleSheet.create({
     opacity: 0.07,
   },
   topRow: { flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between" },
-  statusPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
-    paddingVertical: 4,
-    borderRadius: Radius.pill,
-  },
-  statusDot: { width: 5, height: 5, borderRadius: 3 },
-  statusLabel: { fontSize: 9, letterSpacing: 0.6, textTransform: "uppercase" },
   bottomRow: {
     flexDirection: "row",
     alignItems: "flex-end",

@@ -1,20 +1,26 @@
+import { palette } from "@pww/design-tokens";
 import Constants from "expo-constants";
-import {
-  ChevronRight,
-  Globe,
-  HelpCircle,
-  Info,
-  LogOut,
-  Settings,
-  Wallet,
-} from "lucide-react-native";
-import { Alert, Linking, Pressable, StyleSheet, View } from "react-native";
+import { Globe, HelpCircle, Info, LogOut, Settings, Wallet } from "lucide-react-native";
+import { Alert, Linking, StyleSheet, View } from "react-native";
 import { Spacing } from "@/constants/theme";
 import { useAuth } from "@/features/auth";
+import { useFieldCaptures } from "@/features/field-capture";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatDate } from "@/lib/format";
-import { Badge, Card, Chip, Divider, Kicker, Screen, SectionHeader, Txt } from "@/ui";
+import { Screen, Txt } from "@/ui";
+import { BrandMark } from "@/ui/brand-mark";
+import {
+  DossierRow,
+  Ledger,
+  Masthead,
+  Overline,
+  SectionRule,
+  Stamp,
+  Stub,
+  Tag,
+  UnderlineTabs,
+} from "@/ui/dossier";
 
 import { IdentityCard } from "./components/IdentityCard";
 import { demoMember, type MemberCredential } from "./data";
@@ -24,6 +30,7 @@ export function ProfileScreen() {
   const { t, locale, setLocale } = useI18n();
   const version = Constants.expoConfig?.version ?? "1.0.0";
   const { session, signOut } = useAuth();
+  const { captures, pendingSync } = useFieldCaptures();
   const member = {
     ...demoMember,
     fullName: session?.user.name?.trim() || demoMember.fullName,
@@ -33,23 +40,29 @@ export function ProfileScreen() {
 
   return (
     <Screen>
-      <View style={styles.heading}>
-        <Kicker>{t("profile_kicker")}</Kicker>
-        <Txt variant="title">{t("profile_title")}</Txt>
-      </View>
+      <Masthead overline={t("profile_kicker")} title={t("profile_title")} />
 
       <IdentityCard member={member} />
 
-      <View style={styles.skills}>
+      <View style={styles.tags}>
         {demoMember.skills.map((skill) => (
-          <Badge key={skill} label={skill} tone="neutral" />
+          <Tag key={skill} label={skill} />
         ))}
       </View>
 
-      <Divider />
+      <Ledger
+        cells={[
+          { value: captures.length, label: t("fc_stat_total") },
+          { value: pendingSync, label: t("fc_stat_queued"), accent: true },
+          {
+            value: demoMember.credentials.filter((c) => c.status === "active").length,
+            label: t("profile_credentials"),
+          },
+        ]}
+      />
 
       <View style={styles.section}>
-        <SectionHeader title={t("profile_credentials")} />
+        <SectionRule index={1} title={t("profile_credentials")} />
         <View style={styles.list}>
           {demoMember.credentials.map((credential) => (
             <CredentialCard key={credential.id} credential={credential} />
@@ -57,71 +70,64 @@ export function ProfileScreen() {
         </View>
       </View>
 
-      <Divider />
-
       <View style={styles.section}>
-        <SectionHeader title={t("profile_preferences")} />
-        <Card>
-          <View style={styles.prefRow}>
-            <View style={styles.prefLabel}>
-              <Globe size={16} color={theme.textSecondary} />
-              <View style={styles.flex}>
-                <Txt variant="smallStrong">{t("profile_language")}</Txt>
-                <Txt variant="caption" color={theme.muted}>
-                  {t("profile_language_note")}
-                </Txt>
-              </View>
-            </View>
-            <View style={styles.languageRow}>
-              <Chip
-                label={t("language_pt")}
-                active={locale === "pt"}
-                onPress={() => setLocale("pt")}
-              />
-              <Chip
-                label={t("language_en")}
-                active={locale === "en"}
-                onPress={() => setLocale("en")}
-              />
+        <SectionRule index={2} title={t("profile_preferences")} />
+        <View style={styles.pref}>
+          <View style={styles.prefLabel}>
+            <Globe size={18} color={theme.textSecondary} strokeWidth={1.8} />
+            <View style={styles.flex}>
+              <Txt variant="bodyStrong">{t("profile_language")}</Txt>
+              <Txt variant="caption" color={theme.muted}>
+                {t("profile_language_note")}
+              </Txt>
             </View>
           </View>
-        </Card>
+          <UnderlineTabs
+            value={locale}
+            onChange={setLocale}
+            options={[
+              { value: "pt", label: t("language_pt") },
+              { value: "en", label: t("language_en") },
+            ]}
+          />
+        </View>
+        <View>
+          <DossierRow
+            icon={Wallet}
+            label={t("profile_earnings")}
+            onPress={() => demo(t("profile_earnings"), t("common_demo"))}
+          />
+          <DossierRow
+            icon={Settings}
+            label={t("profile_settings")}
+            onPress={() => demo(t("profile_settings"), t("common_demo"))}
+          />
+          <DossierRow
+            icon={HelpCircle}
+            label={t("profile_help")}
+            onPress={() => {
+              void Linking.openURL("mailto:ola@porwhowhy.ao");
+            }}
+          />
+          <DossierRow
+            icon={Info}
+            label={t("profile_about")}
+            onPress={() => demo(t("profile_about"), t("profile_about_body"))}
+          />
+        </View>
       </View>
 
-      <View style={styles.list}>
-        <MenuRow
-          icon={Wallet}
-          label={t("profile_earnings")}
-          onPress={() => demo(t("profile_earnings"), t("common_demo"))}
-        />
-        <MenuRow
-          icon={Settings}
-          label={t("profile_settings")}
-          onPress={() => demo(t("profile_settings"), t("common_demo"))}
-        />
-        <MenuRow
-          icon={HelpCircle}
-          label={t("profile_help")}
-          onPress={() => {
-            void Linking.openURL("mailto:ola@porwhowhy.ao");
-          }}
-        />
-        <MenuRow
-          icon={Info}
-          label={t("profile_about")}
-          onPress={() => demo(t("profile_about"), t("profile_about_body"))}
-        />
-        <MenuRow icon={LogOut} label={t("profile_logout")} onPress={signOut} />
+      <View style={styles.logout}>
+        <DossierRow icon={LogOut} label={t("profile_logout")} onPress={signOut} danger />
       </View>
 
       <View style={styles.about}>
-        <Txt variant="caption" color={theme.muted}>
+        <BrandMark size={28} />
+        <Txt variant="caption" color={theme.muted} style={styles.flex}>
           {t("profile_about_body")}
         </Txt>
-        <Txt variant="mono" color={theme.muted}>
-          {t("profile_version", { v: version })}
-        </Txt>
       </View>
+      <Overline>{t("profile_version", { v: version })}</Overline>
     </Screen>
   );
 }
@@ -132,92 +138,62 @@ function CredentialCard({ credential }: { credential: MemberCredential }) {
   const active = credential.status === "active";
 
   return (
-    <Card>
-      <View style={styles.credentialTop}>
-        <Badge
+    <View style={[styles.credential, { borderColor: active ? theme.text : theme.border }]}>
+      <View style={styles.credentialHead}>
+        <Overline numberOfLines={1}>
+          {credential.role} · {credential.organizer}
+        </Overline>
+        <Stamp
           label={active ? t("profile_credential_valid") : t("profile_credential_expired")}
-          tone={active ? "verified" : "neutral"}
-          dot
+          tone={active ? "teal" : "muted"}
+          tilt={active ? -3 : 0}
         />
-        <Txt variant="caption" color={theme.muted}>
-          {t("profile_credential_until", {
-            date: formatDate(credential.validUntil, locale),
-          })}
-        </Txt>
       </View>
-      <Txt variant="cardTitle">{credential.mission}</Txt>
-      <Txt variant="caption" color={theme.muted}>
-        {credential.role} · {credential.organizer}
+      <Txt variant="cardTitle" style={styles.credentialTitle}>
+        {credential.mission}
       </Txt>
       <View style={styles.permissions}>
-        <Txt variant="caption" color={theme.muted}>
-          {t("profile_permissions")}
-        </Txt>
+        <View style={[styles.fio, { backgroundColor: palette.teal }]} />
+        <Overline>{t("profile_permissions")}</Overline>
         {credential.permissions.map((permission) => (
-          <View key={permission} style={styles.permissionRow}>
-            <View style={[styles.permissionDot, { backgroundColor: theme.accent }]} />
-            <Txt variant="small" color={theme.textSecondary} style={styles.flex}>
-              {permission}
-            </Txt>
-          </View>
+          <Txt key={permission} variant="small" color={theme.textSecondary}>
+            {permission}
+          </Txt>
         ))}
       </View>
-    </Card>
-  );
-}
-
-function MenuRow({
-  icon: Icon,
-  label,
-  onPress,
-}: {
-  icon: typeof Settings;
-  label: string;
-  onPress: () => void;
-}) {
-  const theme = useTheme();
-  return (
-    <Pressable
-      onPress={onPress}
-      accessibilityRole="button"
-      accessibilityLabel={label}
-      style={({ pressed }) => [
-        styles.menuRow,
-        { borderColor: theme.border },
-        pressed && styles.pressed,
-      ]}
-    >
-      <Icon size={17} color={theme.textSecondary} />
-      <Txt variant="body" style={styles.flex}>
-        {label}
-      </Txt>
-      <ChevronRight size={16} color={theme.muted} />
-    </Pressable>
+      <Stub
+        top
+        left={t("profile_credential_until", { date: formatDate(credential.validUntil, locale) })}
+        right={credential.id.toUpperCase()}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
-  heading: { gap: Spacing.two },
-  skills: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
+  tags: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
   section: { gap: Spacing.three },
-  list: { gap: Spacing.two },
-  prefRow: { gap: Spacing.three },
-  prefLabel: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.two },
-  languageRow: { flexDirection: "row", gap: Spacing.two },
-  credentialTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  permissions: { gap: 5, marginTop: Spacing.one },
-  permissionRow: { flexDirection: "row", alignItems: "flex-start", gap: 6 },
-  permissionDot: { width: 4, height: 4, borderRadius: 2, marginTop: 7 },
-  menuRow: {
+  list: { gap: Spacing.three },
+  pref: { gap: Spacing.two },
+  prefLabel: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.three },
+  credential: { borderWidth: 1.5, borderRadius: 8, overflow: "hidden" },
+  credentialHead: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.three,
-    paddingVertical: Spacing.three,
+    justifyContent: "space-between",
+    gap: Spacing.two,
     paddingHorizontal: Spacing.three,
-    borderWidth: 1,
-    borderRadius: 12,
+    paddingTop: Spacing.three,
   },
-  pressed: { opacity: 0.7 },
-  about: { gap: Spacing.one, paddingTop: Spacing.two },
+  credentialTitle: { paddingHorizontal: Spacing.three, marginTop: Spacing.two },
+  permissions: {
+    gap: 4,
+    marginHorizontal: Spacing.three,
+    marginVertical: Spacing.three,
+    paddingLeft: 12,
+  },
+  fio: { position: "absolute", left: 0, top: 2, bottom: 2, width: 2, borderRadius: 1 },
+  logout: { marginTop: -Spacing.two },
+  about: { flexDirection: "row", alignItems: "center", gap: Spacing.three },
 });

@@ -1,11 +1,4 @@
-import {
-  LOGO_DOT_R,
-  LOGO_DOT_Y,
-  LOGO_LEFT_X,
-  LOGO_RIGHT_X,
-  palette,
-  threadPath,
-} from "@pww/design-tokens";
+import { palette } from "@pww/design-tokens";
 import { type EntityCaptureGap, MAX_ENTITY_EVIDENCE, type VerifiableEntityKind } from "@pww/shared";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
@@ -50,13 +43,13 @@ import Animated, {
   ZoomIn,
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
-import Svg, { Circle, Path } from "react-native-svg";
 
 import { Fonts, Radius, ScreenGutter, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { type MessageKey, useI18n } from "@/i18n";
 import { formatRelative } from "@/lib/format";
 import { Button, Chip, Field, IconButton, Input, Txt } from "@/ui";
+import { ThreadMark } from "@/ui/dossier";
 
 import { storeEvidence } from "./evidence";
 import { captureGaps, emptyCapture, type FieldCaptureInput, useFieldCaptures } from "./store";
@@ -712,18 +705,6 @@ function KindCard({
         ) : null}
       </Animated.View>
     </Pressable>
-  );
-}
-
-/** O fio da marca (arco e dois pontos), para marcar a escolha feita. */
-function ThreadMark({ width }: { width: number }) {
-  return (
-    <Svg width={width} height={width * 0.54} viewBox="24 61 52 28">
-      <Path d={threadPath} fill={palette.teal} />
-      {[LOGO_LEFT_X, LOGO_RIGHT_X].map((cx) => (
-        <Circle key={cx} cx={cx} cy={LOGO_DOT_Y} r={LOGO_DOT_R} fill={palette.teal} />
-      ))}
-    </Svg>
   );
 }
 
