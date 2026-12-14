@@ -12,6 +12,7 @@ import { Screen, Txt } from "@/ui";
 import { BrandMark } from "@/ui/brand-mark";
 import { Ledger, Masthead, Overline, SectionRule, Stamp, Stub, Tag } from "@/ui/dossier";
 
+import { CardExport } from "./components/CardExport";
 import { IdentityCard } from "./components/IdentityCard";
 import { demoMember, type MemberCredential } from "./data";
 
@@ -31,6 +32,7 @@ export function ProfileScreen() {
       <Masthead overline={t("profile_kicker")} title={t("profile_title")} right={<MenuButton />} />
 
       <IdentityCard member={member} />
+      <CardExport member={member} />
 
       <View style={styles.tags}>
         {demoMember.skills.map((skill) => (

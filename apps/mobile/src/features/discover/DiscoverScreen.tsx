@@ -1,13 +1,14 @@
 import type { DiscoveryCategory } from "@pww/shared";
-import { useRouter } from "expo-router";
+import { useLocalSearchParams, useRouter } from "expo-router";
 import { Search } from "lucide-react-native";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { Fonts, Spacing } from "@/constants/theme";
 import { MenuButton } from "@/features/drawer";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { categoryLabel } from "@/lib/labels";
+import { recordSearch } from "@/lib/search-history";
 import { Screen, Txt } from "@/ui";
 import { BrandMark } from "@/ui/brand-mark";
 import { Masthead, Overline, UnderlineTabs } from "@/ui/dossier";
@@ -19,7 +20,12 @@ export function DiscoverScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t } = useI18n();
-  const [query, setQuery] = useState("");
+  const params = useLocalSearchParams<{ q?: string }>();
+  const [query, setQuery] = useState(typeof params.q === "string" ? params.q : "");
+  // Repetir uma pesquisa a partir do histórico
+  useEffect(() => {
+    if (typeof params.q === "string") setQuery(params.q);
+  }, [params.q]);
   const [category, setCategory] = useState<DiscoveryCategory | "all">("all");
 
   const categories = useMemo(
@@ -57,6 +63,8 @@ export function DiscoverScreen() {
           placeholder={t("discover_search")}
           placeholderTextColor={theme.muted}
           returnKeyType="search"
+          onSubmitEditing={() => void recordSearch(query, category)}
+          onEndEditing={() => void recordSearch(query, category)}
           autoCorrect={false}
           style={[styles.searchInput, { color: theme.text }]}
           accessibilityLabel={t("common_search")}

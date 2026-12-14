@@ -74,6 +74,9 @@ function RootNavigator() {
         <Stack.Screen name="m/[id]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="u/[slug]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
+        <Stack.Screen name="earnings" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="history" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="purchases" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="assistant" options={{ presentation: "modal" }} />
       </Stack>
     </>

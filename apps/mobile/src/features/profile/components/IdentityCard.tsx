@@ -15,20 +15,27 @@ import type { Member } from "../data";
 const VERIFY_BASE = "https://porwhowhy.ao/verify";
 
 /** Cartão digital de membro com QR de verificação pública. */
-export function IdentityCard({ member }: { member: Member }) {
+export function IdentityCard({
+  member,
+  exportMode = false,
+}: {
+  member: Member;
+  /** Cópia para exportar: sem o carimbo "Activo" e com a nota de que não é documento oficial. */
+  exportMode?: boolean;
+}) {
   const theme = useTheme();
   const { t } = useI18n();
   const year = new Date(member.since).getFullYear();
 
   return (
-    <View style={[styles.card, { backgroundColor: theme.ink }]}>
+    <View style={[styles.card, { backgroundColor: exportMode ? palette.obsidian : theme.ink }]}>
       <View style={styles.watermark} pointerEvents="none">
         <BrandMark size={235} tone="inverted" />
       </View>
 
       <View style={styles.topRow}>
         <BrandLockup size={24} tone="inverted" />
-        <Stamp label={t("profile_active")} tone="teal" solid tilt={-4} />
+        {exportMode ? null : <Stamp label={t("profile_active")} tone="teal" solid tilt={-4} />}
       </View>
 
       <View style={styles.bottomRow}>
@@ -45,12 +52,18 @@ export function IdentityCard({ member }: { member: Member }) {
           <Txt variant="mono" color={theme.inkForeground} style={styles.ref}>
             {member.ref}
           </Txt>
-          <View style={styles.verifiedRow}>
-            <BadgeCheck size={13} color={theme.accent} />
-            <Txt variant="caption" color="#B9BEBE">
-              {t("profile_card_verified")} · {t("profile_member_since", { year })}
+          {exportMode ? (
+            <Txt variant="caption" color="#B9BEBE" style={styles.exportNote}>
+              {t("card_export_not_official")}
             </Txt>
-          </View>
+          ) : (
+            <View style={styles.verifiedRow}>
+              <BadgeCheck size={13} color={theme.accent} />
+              <Txt variant="caption" color="#B9BEBE">
+                {t("profile_card_verified")} · {t("profile_member_since", { year })}
+              </Txt>
+            </View>
+          )}
         </View>
 
         <View style={styles.qrBox}>
@@ -92,6 +105,7 @@ const styles = StyleSheet.create({
   refLabel: { marginTop: 8, letterSpacing: 1.2, textTransform: "uppercase", fontSize: 8 },
   ref: { fontSize: 14, letterSpacing: 0.6 },
   verifiedRow: { flexDirection: "row", alignItems: "center", gap: 4, marginTop: 4 },
+  exportNote: { marginTop: 4, fontSize: 9, letterSpacing: 0.4 },
   qrBox: {
     backgroundColor: "#FFFFFF",
     padding: 5,

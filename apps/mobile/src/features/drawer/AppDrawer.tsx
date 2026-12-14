@@ -6,10 +6,12 @@ import {
   Bell,
   ChevronRight,
   HelpCircle,
+  History,
   Info,
   LogOut,
   type LucideIcon,
   Menu,
+  ReceiptText,
   Settings,
   Wallet,
   X,
@@ -254,7 +256,17 @@ function DrawerContent({ bottomInset }: { bottomInset: number }) {
       <Row
         icon={Wallet}
         label={t("profile_earnings")}
-        onPress={() => demo(t("profile_earnings"), t("common_demo"))}
+        onPress={() => go(() => router.push("/earnings"))}
+      />
+      <Row
+        icon={History}
+        label={t("drawer_history")}
+        onPress={() => go(() => router.push("/history"))}
+      />
+      <Row
+        icon={ReceiptText}
+        label={t("drawer_purchases")}
+        onPress={() => go(() => router.push("/purchases"))}
       />
       <Row
         icon={Settings}
