@@ -1,8 +1,11 @@
 import { palette } from "@pww/design-tokens";
+import { canAcceptMission } from "@pww/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Check } from "lucide-react-native";
-import { StyleSheet, View } from "react-native";
+import { ArrowRight, Check } from "lucide-react-native";
+import { useState } from "react";
+import { Pressable, StyleSheet, View } from "react-native";
 import { Fonts, Spacing } from "@/constants/theme";
+import { useAuth } from "@/features/auth";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatAOA, formatDate } from "@/lib/format";
@@ -18,11 +21,11 @@ import {
   Overline,
   SectionRule,
   Stamp,
+  Tag,
   ThreadMark,
 } from "@/ui/dossier";
 
-import { useAppliedMissions } from "./applied";
-import { findMission } from "./data";
+import { type OrgMission, toCard, useOrgMissions } from "./store";
 
 /** Detalhe de uma missão como ordem de serviço: valor, prazo, vagas, requisitos e evidências. */
 export function MissionDetailScreen() {
@@ -30,9 +33,12 @@ export function MissionDetailScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { t, locale } = useI18n();
-  const { applied, apply } = useAppliedMissions();
+  const { session } = useAuth();
+  const { getMission, takenOf, myAssignmentFor, accept } = useOrgMissions();
+  const [committed, setCommitted] = useState(false);
 
-  const mission = id ? findMission(id) : undefined;
+  const source = id ? getMission(id) : undefined;
+  const mission = source ? toCard(source, takenOf(source)) : undefined;
 
   if (!mission) {
     return (
@@ -46,7 +52,36 @@ export function MissionDetailScreen() {
     );
   }
 
-  const isApplied = applied.includes(mission.id);
+  const org = source as OrgMission;
+  const mine = myAssignmentFor(org.id);
+  const owner = org.owner === "me";
+  const accountType = session?.accountType ?? "person";
+  const verdict = canAcceptMission({
+    status: org.status,
+    audience: org.audience,
+    accountType,
+    endsOn: org.endsOn,
+    slots: org.slots,
+    taken: takenOf(org),
+  });
+  const blockKey =
+    verdict === "audience"
+      ? org.audience === "organizations"
+        ? "md_block_organization"
+        : "md_block_person"
+      : verdict === "full"
+        ? "md_block_full"
+        : verdict === "expired"
+          ? "md_block_expired"
+          : "md_block_closed";
+  const start = () => {
+    const name =
+      accountType === "organization"
+        ? session?.organization || session?.user.name || "Organização"
+        : session?.user.name || "Membro";
+    const assignmentId = accept(org.id, name, accountType);
+    if (assignmentId) router.replace({ pathname: "/a/[id]", params: { id: assignmentId } });
+  };
   const mode = mission.fieldwork ? t("mission_field") : t("mission_remote");
 
   return (
@@ -66,6 +101,7 @@ export function MissionDetailScreen() {
             <Txt variant="small" color={theme.textSecondary} style={styles.flex}>
               {t("mission_by", { org: mission.organization })}
             </Txt>
+            <Tag label={t(`aud_${org.audience}`)} />
           </View>
         </View>
 
@@ -114,14 +150,37 @@ export function MissionDetailScreen() {
         </View>
 
         <View style={styles.section}>
-          <SectionRule index={2} title={t("mission_evidence")} />
+          <SectionRule index={2} title={t("md_deliverables")} />
           <Numbered items={mission.evidence} />
         </View>
 
-        {isApplied ? (
+        {!owner && !mine && verdict === "ok" ? (
+          <Pressable
+            onPress={() => setCommitted(!committed)}
+            accessibilityRole="checkbox"
+            accessibilityState={{ checked: committed }}
+            style={styles.commit}
+          >
+            <View
+              style={[
+                styles.box,
+                {
+                  borderColor: theme.text,
+                  backgroundColor: committed ? theme.text : "transparent",
+                },
+              ]}
+            >
+              {committed ? <Check size={14} color={theme.background} strokeWidth={3} /> : null}
+            </View>
+            <Txt variant="small" style={styles.flex}>
+              {t("md_commit", { date: formatDate(mission.deadline, locale) })}
+            </Txt>
+          </Pressable>
+        ) : null}
+        {!owner && !mine && verdict !== "ok" ? (
           <View style={styles.appliedNote}>
-            <Txt variant="small" color={theme.textSecondary}>
-              {t("mission_applied_hint")}
+            <Txt variant="smallStrong" color={theme.textSecondary}>
+              {t(blockKey)}
             </Txt>
           </View>
         ) : null}
@@ -132,10 +191,22 @@ export function MissionDetailScreen() {
           <Overline>{t("mission_budget")}</Overline>
           <Txt variant="bodyStrong">{formatAOA(mission.budget, locale)}</Txt>
         </View>
-        {isApplied ? (
-          <Stamp label={t("mission_applied")} tone="teal" solid tilt={-3} />
+        {owner ? (
+          <Button
+            label={t("md_track")}
+            icon={ArrowRight}
+            onPress={() => router.push({ pathname: "/mission/[id]", params: { id: org.id } })}
+          />
+        ) : mine ? (
+          <Button
+            label={t("md_open_mine")}
+            icon={ArrowRight}
+            onPress={() => router.push({ pathname: "/a/[id]", params: { id: mine.id } })}
+          />
+        ) : verdict === "ok" ? (
+          <Button label={t("md_accept")} icon={Check} disabled={!committed} onPress={start} />
         ) : (
-          <Button label={t("mission_apply")} icon={Check} onPress={() => apply(mission.id)} />
+          <Stamp label={t(blockKey)} tone="muted" tilt={-3} />
         )}
       </ActionDock>
     </View>
@@ -159,6 +230,16 @@ const styles = StyleSheet.create({
   tick: { width: 10, height: 18, borderWidth: 1.5, borderRadius: 2 },
   summary: { lineHeight: 24 },
   section: { gap: Spacing.one },
+  commit: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.three, minHeight: 44 },
+  box: {
+    width: 22,
+    height: 22,
+    borderWidth: 1.5,
+    borderRadius: 4,
+    alignItems: "center",
+    justifyContent: "center",
+    marginTop: 1,
+  },
   appliedNote: {
     borderLeftWidth: 3,
     borderLeftColor: palette.teal,

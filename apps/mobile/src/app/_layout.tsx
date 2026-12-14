@@ -17,6 +17,7 @@ import { DraftsProvider } from "@/features/capture";
 import { DrawerProvider } from "@/features/drawer";
 import { FieldCaptureProvider } from "@/features/field-capture";
 import { FormsProvider } from "@/features/forms";
+import { OrgMissionsProvider } from "@/features/missions";
 import { useColorScheme } from "@/hooks/use-color-scheme";
 import { useTheme } from "@/hooks/use-theme";
 import { I18nProvider } from "@/i18n";
@@ -73,6 +74,10 @@ function RootNavigator() {
         />
         <Stack.Screen name="d/[id]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="m/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="mission/new" options={{ animation: "slide_from_bottom" }} />
+        <Stack.Screen name="mission/edit/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="mission/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="a/[id]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="u/[slug]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
         <Stack.Screen name="earnings" options={{ animation: "slide_from_right" }} />
@@ -115,9 +120,11 @@ export default function RootLayout() {
             <DraftsProvider>
               <FieldCaptureProvider>
                 <FormsProvider>
-                  <DrawerProvider>
-                    <RootNavigator />
-                  </DrawerProvider>
+                  <OrgMissionsProvider>
+                    <DrawerProvider>
+                      <RootNavigator />
+                    </DrawerProvider>
+                  </OrgMissionsProvider>
                 </FormsProvider>
                 <AnimatedSplashOverlay />
               </FieldCaptureProvider>

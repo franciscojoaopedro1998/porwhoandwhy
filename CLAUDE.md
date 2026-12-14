@@ -6,7 +6,8 @@ Se algo não estiver definido, pergunta antes de inventar.
 
 **Direcção actual:** `docs/decisions/0012-ponte-de-confianca.md` (rede de verificação no terreno; fichas verificadas de
 produtores e negócios primeiro, missões só de verificação de entidades; feed social, paywall, grupos e IA congelados) com base em `docs/research/2026-12-angola-bairro.md`.
-Alargado pelo `docs/decisions/0013-formularios-pagos.md` (formulários pagos com dinheiro cativo na plataforma).
+Alargado pelo `docs/decisions/0013-formularios-pagos.md` (formulários pagos com dinheiro cativo na plataforma)
+e pelo `docs/decisions/0014-missoes-das-empresas.md` (empresas criam missões pagas; uma correspondência por vaga).
 Não evoluir funcionalidades congeladas sem novo ADR.
 
 ## Regras

@@ -8,8 +8,7 @@ import { useAuth } from "@/features/auth";
 import { draftAsDiscovery, useDrafts } from "@/features/capture";
 import { DEMO_DISCOVERIES, type Discovery, discoveriesByAuthor } from "@/features/discover";
 import { MenuButton } from "@/features/drawer";
-import { useAppliedMissions } from "@/features/missions";
-import { DEMO_MISSIONS } from "@/features/missions/data";
+import { toCard, useOrgMissions } from "@/features/missions";
 import { DEMO_NOTIFICATIONS } from "@/features/notifications";
 import { useNotificationReadState } from "@/features/notifications/read-state";
 import { demoMember } from "@/features/profile";
@@ -86,7 +85,8 @@ export function HomeScreen() {
   const theme = useTheme();
   const { t, locale } = useI18n();
   const { drafts } = useDrafts();
-  const { applied } = useAppliedMissions();
+  const { missions, assignments, takenOf } = useOrgMissions();
+  const applied = assignments.filter((a) => a.mine);
   const { read } = useNotificationReadState();
   const { session } = useAuth();
   const [filter, setFilter] = useState<FeedFilter>("all");
@@ -118,7 +118,11 @@ export function HomeScreen() {
   }, [drafts, filter]);
 
   const verified = mine.filter((d) => d.status === "verified" || d.status === "buyer_confirmed");
-  const opportunities = DEMO_MISSIONS.slice(0, 2);
+  // Na página inicial, o valor mostrado é o que cada vaga recebe.
+  const opportunities = missions
+    .filter((m) => m.owner !== "me" && m.status === "published")
+    .slice(0, 2)
+    .map((m) => toCard(m, takenOf(m)));
   const unread = DEMO_NOTIFICATIONS.filter((n) => !read.includes(n.id)).length;
   const firstName = (session?.user.name ?? demoMember.fullName).split(" ")[0];
 

@@ -1,24 +1,15 @@
-import { palette } from "@pww/design-tokens";
 import {
   answerErrors,
   estimatedMinutes,
   type FormAnswer,
   type FormQuestion,
-  isVoiceAnswer,
   minSeconds,
 } from "@pww/shared";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Check, ShieldAlert, X } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
-import {
-  KeyboardAvoidingView,
-  Platform,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  View,
-} from "react-native";
+import { KeyboardAvoidingView, Platform, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { FadeInRight, ZoomIn } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
@@ -26,16 +17,16 @@ import { Fonts, ScreenGutter, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatAOA } from "@/lib/format";
-import { Button, IconButton, Input, Txt } from "@/ui";
+import { Button, IconButton, Txt } from "@/ui";
 import { BrandMark } from "@/ui/brand-mark";
 import { Ledger, Overline, Stamp, ThreadMark } from "@/ui/dossier";
 
-import { PhotoAnswer, VoiceRecorder } from "./media";
+import { AnswerInput } from "./AnswerInput";
 import { useForms } from "./store";
 
 const ATTENTION_ID = "__attention__";
 
-const haptic = () => {
+const _haptic = () => {
   if (Platform.OS !== "web") void Haptics.selectionAsync();
 };
 
@@ -337,133 +328,6 @@ export function FormFillScreen() {
         </View>
       </KeyboardAvoidingView>
     </SafeAreaView>
-  );
-}
-
-function AnswerInput({
-  question,
-  value,
-  onChange,
-}: {
-  question: FormQuestion;
-  value: FormAnswer | undefined;
-  onChange: (value: FormAnswer) => void;
-}) {
-  const theme = useTheme();
-  const { t } = useI18n();
-
-  if (question.type === "short_text" || question.type === "long_text") {
-    // Pode escrever ou falar: com áudio gravado, o áudio é a resposta.
-    if (isVoiceAnswer(value)) {
-      return <VoiceRecorder value={value} onChange={(next) => onChange(next)} />;
-    }
-    return (
-      <View style={styles.textOrVoice}>
-        <Input
-          value={typeof value === "string" ? value : ""}
-          onChangeText={onChange}
-          placeholder={t("ff_answer_ph")}
-          multiline={question.type === "long_text"}
-          maxLength={question.type === "short_text" ? 300 : 3000}
-          style={styles.textAnswer}
-          accessibilityLabel={question.title}
-        />
-        <View style={styles.or}>
-          <View style={[styles.orLine, { backgroundColor: theme.border }]} />
-          <Txt variant="caption" color={theme.muted}>
-            {t("voice_or_type")}
-          </Txt>
-          <View style={[styles.orLine, { backgroundColor: theme.border }]} />
-        </View>
-        <VoiceRecorder value={undefined} onChange={(next) => onChange(next)} />
-      </View>
-    );
-  }
-  if (question.type === "photo") {
-    return (
-      <PhotoAnswer value={Array.isArray(value) ? value : []} onChange={(next) => onChange(next)} />
-    );
-  }
-  if (question.type === "number") {
-    return (
-      <Input
-        value={typeof value === "number" ? String(value) : ""}
-        onChangeText={(text) => {
-          const n = Number(text.replace(",", ".").replace(/[^\d.-]/g, ""));
-          onChange(text.trim() === "" || !Number.isFinite(n) ? null : n);
-        }}
-        placeholder={t("ff_number_ph")}
-        keyboardType="decimal-pad"
-        autoFocus
-        style={[styles.textAnswer, styles.numberAnswer]}
-        accessibilityLabel={question.title}
-      />
-    );
-  }
-
-  const options =
-    question.type === "yes_no"
-      ? [
-          { key: "yes", label: t("ff_yes"), value: true as FormAnswer },
-          { key: "no", label: t("ff_no"), value: false as FormAnswer },
-        ]
-      : question.options.map((option) => ({
-          key: option,
-          label: option,
-          value: option as FormAnswer,
-        }));
-  const multi = question.type === "multi_choice";
-
-  return (
-    <View style={styles.options}>
-      {options.map((option, index) => {
-        const selected = multi
-          ? Array.isArray(value) && value.includes(option.label)
-          : value === option.value;
-        return (
-          <Pressable
-            key={option.key}
-            onPress={() => {
-              haptic();
-              if (multi) {
-                const list = Array.isArray(value) ? value : [];
-                onChange(
-                  list.includes(option.label)
-                    ? list.filter((item) => item !== option.label)
-                    : [...list, option.label],
-                );
-              } else onChange(option.value);
-            }}
-            accessibilityRole={multi ? "checkbox" : "radio"}
-            accessibilityState={multi ? { checked: selected } : { selected }}
-            style={({ pressed }) => [
-              styles.option,
-              {
-                borderColor: selected ? theme.text : theme.border,
-                backgroundColor: selected ? theme.text : theme.card,
-              },
-              pressed && styles.pressed,
-            ]}
-          >
-            <Txt
-              variant="mono"
-              color={selected ? palette.teal : theme.muted}
-              style={styles.optionKey}
-            >
-              {String.fromCharCode(65 + index)}
-            </Txt>
-            <Txt
-              variant="bodyStrong"
-              color={selected ? theme.background : theme.text}
-              style={styles.flex}
-            >
-              {option.label}
-            </Txt>
-            {selected ? <Check size={18} color={palette.teal} strokeWidth={2.6} /> : null}
-          </Pressable>
-        );
-      })}
-    </View>
   );
 }
 

@@ -67,3 +67,4 @@ conversas de definição). Os documentos abaixo organizam esse conteúdo; **em c
 | [0011](decisions/0011-venda-institucional-de-dados.md) | Venda institucional: relatório PDF com carimbo, autenticidade, e-mail, entrega e avaliação |
 | [0012](decisions/0012-ponte-de-confianca.md) | **Reposicionamento:** rede de verificação no terreno, fichas verificadas primeiro, missões só de verificação, regras do bairro, funcionalidades congeladas |
 | [0013](decisions/0013-formularios-pagos.md) | **Formulários pagos:** qualquer membro cria, paga à plataforma, mínimo 200 Kz por resposta, taxa 15%, respostas só de membros com telefone e BI verificados, aprovação em 72 h |
+| [0014](decisions/0014-missoes-das-empresas.md) | **Missões das empresas:** pedido com requisitos, entregas e prazo, pagamento antes de publicar, valor por vaga calculado, uma correspondência por vaga aceite acompanhada pela empresa |
