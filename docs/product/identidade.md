@@ -15,6 +15,10 @@
 - **POR WHO?** — Por quem fazemos isto? Quem está envolvido? Quem precisa de ser ouvido?
 - **WHY?** — Porquê? Qual é o problema? Qual é a razão? Que valor podemos criar?
 
+**Leitura actual ([ADR 0012](../decisions/0012-ponte-de-confianca.md)):** **POR WHO?** (quem está por trás deste
+negócio ou produto?) **& WHY?** (porque é que posso confiar?). É a pergunta que um comprador, banco ou investidor faz
+antes de confiar. Mensagens para explorador, produtor e cliente: ver o ADR.
+
 O nome deve despertar curiosidade, questionamento, investigação e participação.
 **Não alterar a escrita oficial** para PORQUÊ, POR WHO ou outras variantes. No código, a constante é
 `BRAND_NAME` em `@pww/shared`.

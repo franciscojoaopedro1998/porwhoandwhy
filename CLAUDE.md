@@ -4,6 +4,10 @@ Fonte de verdade do produto: `docs/` (índice em @docs/README.md). Original das 
 `docs/product/documento-base-original.md`. Decisões em `docs/decisions/` prevalecem sobre o resto.
 Se algo não estiver definido, pergunta antes de inventar.
 
+**Direcção actual:** `docs/decisions/0012-ponte-de-confianca.md` (rede de verificação no terreno; fichas verificadas de
+produtores e negócios primeiro, missões só de verificação de entidades; feed social, paywall, grupos e IA congelados) com base em `docs/research/2026-12-angola-bairro.md`.
+Não evoluir funcionalidades congeladas sem novo ADR.
+
 ## Regras
 
 - **Só `bun` e `bunx`.** Nunca npm, npx, yarn ou pnpm (nem em docs/scripts). Mobile: `bunx expo install`.

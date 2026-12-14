@@ -62,18 +62,19 @@ export function Paths() {
           {m.paths_title()}
         </h2>
         <div className="mt-14 grid gap-5 md:grid-cols-2">
+          {/* ADR 0012: fichas verificadas primeiro; missões só de verificação de entidades. */}
           <Card
             index={0}
-            title={m.path_missions_t()}
-            body={m.path_missions_d()}
-            example={m.path_missions_eg()}
+            title={m.path_independent_t()}
+            body={m.path_independent_d()}
+            example={m.path_independent_eg()}
             dark
           />
           <Card
             index={1}
-            title={m.path_independent_t()}
-            body={m.path_independent_d()}
-            example={m.path_independent_eg()}
+            title={m.path_missions_t()}
+            body={m.path_missions_d()}
+            example={m.path_missions_eg()}
           />
         </div>
       </div>

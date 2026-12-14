@@ -1,5 +1,11 @@
 # Roadmap e MVP
 
+> **Actualização 14/12/2026 ([ADR 0012](../decisions/0012-ponte-de-confianca.md)):** antes de qualquer fase vem a
+> **Fase 0 — Validação**: 10 conversas no terreno e **uma missão paga por um cliente externo até 28/02/2027**. Depois,
+> a ordem passa a ser: Auth + Member ID → Quick Capture offline e evidências (P0) → Fichas verificadas de
+> produtores e negócios → Missões de verificação e pagamentos a exploradores → resto. A IA, o feed social, o paywall e os grupos ficam
+> congelados. Onde esta página contradisser o ADR 0012, prevalece o ADR.
+
 Não construir todo o ecossistema de uma vez. O primeiro produto valida se conseguimos ligar **descobridores,
 compradores e oportunidades reais**.
 

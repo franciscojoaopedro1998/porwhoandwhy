@@ -1,5 +1,11 @@
 # Produto
 
+> **Reposicionamento 14/12/2026 ([ADR 0012](../decisions/0012-ponte-de-confianca.md)):** o núcleo passa a ser
+> **fichas verificadas de produtores e pequenos negócios**, ligadas a quem compra, empresta ou apoia, e **missões
+> pagas só de verificação de entidades** (não fazemos estudos de mercado clássicos). As "descobertas independentes" à venda ficam congeladas. O problema de fundo é a
+> falta de **confiança verificável** entre o bairro e as instituições (ver
+> [pesquisa](../research/2026-12-angola-bairro.md)). O resto desta página é o desenho original.
+
 ## O problema
 
 Há pessoas que descobrem oportunidades, identificam problemas, encontram recursos e têm conhecimento valioso, mas não

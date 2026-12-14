@@ -6,6 +6,16 @@ Fonte original: [`product/documento-base-original.md`](product/documento-base-or
 conversas de definição). Os documentos abaixo organizam esse conteúdo; **em caso de conflito, as decisões em
 `decisions/` prevalecem**, depois `product/`, depois o original.
 
+> **Direcção actual (14/12/2026):** [ADR 0012](decisions/0012-ponte-de-confianca.md): rede de verificação no
+> terreno, ponte de confiança entre o bairro e quem compra, empresta ou apoia. Baseada na
+> [pesquisa do bairro](research/2026-12-angola-bairro.md). Lê estes dois primeiro.
+
+## Pesquisa — `research/`
+
+| Documento                                                  | Conteúdo                                                                         |
+| ---------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| [2026-12-angola-bairro.md](research/2026-12-angola-bairro.md) | Números de Angola (emprego, crédito, internet, pagamentos), cinco pessoas de um bairro, conclusões e validação pendente |
+
 ## Produto — `product/`
 
 | Documento                                  | Conteúdo                                                                       |
@@ -55,3 +65,4 @@ conversas de definição). Os documentos abaixo organizam esse conteúdo; **em c
 | [0009](decisions/0009-feed-publico-paywall-auth.md) | Feed público como página inicial, paywall de dados, autenticação social |
 | [0010](decisions/0010-perfis-grupos-organizacoes-legal-seo.md) | Perfis com credibilidade, grupos, organizações, consentimentos, eliminação de conta e SEO |
 | [0011](decisions/0011-venda-institucional-de-dados.md) | Venda institucional: relatório PDF com carimbo, autenticidade, e-mail, entrega e avaliação |
+| [0012](decisions/0012-ponte-de-confianca.md) | **Reposicionamento:** rede de verificação no terreno, fichas verificadas primeiro, missões só de verificação, regras do bairro, funcionalidades congeladas |

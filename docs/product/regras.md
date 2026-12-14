@@ -18,6 +18,21 @@
 Cada funcionalidade tem de reforçar pelo menos um objectivo: **Descobrir · Investigar · Documentar · Validar ·
 Conectar · Concretizar · Crescer.**
 
+## Regras do bairro (ADR 0012)
+
+Vêm da [pesquisa do bairro](../research/2026-12-angola-bairro.md) e são tão inegociáveis como as anteriores:
+
+13. Nunca cobrar nada a exploradores nem a quem é verificado para participar (as burlas de emprego são a fraude online
+    mais comum em Angola).
+14. Pagar depressa, por Multicaixa Express ou Unitel Money, com alternativa se um operador falhar.
+15. Só abrir recrutamento numa zona quando houver missões pagas para essa zona.
+16. Presença física e uma cara conhecida por zona.
+17. Não dizer que o projecto serve toda a gente.
+18. Verificação cruzada contra suborno: dois verificadores nas fichas, revisões-surpresa, evidências com `sha256`.
+19. Mostrar factos verificados, nunca notas de crédito nem garantias.
+20. A credencial do explorador não pode parecer documento oficial ou de fiscal.
+21. Quem é registado dá consentimento explícito e pode ver e retirar a sua ficha.
+
 ## Segurança e confiança
 
 - Separação entre dados públicos e privados.
