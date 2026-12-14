@@ -1,0 +1,28 @@
+{
+  "name": "@pww/api",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/app.ts"
+  },
+  "scripts": {
+    "dev": "bun --watch src/index.ts",
+    "build": "bun build src/index.ts --target bun --outdir dist",
+    "start": "bun dist/index.js",
+    "typecheck": "tsc",
+    "test": "bun test"
+  },
+  "dependencies": {
+    "@elysia/cors": "^2.0.0-rc.1",
+    "@elysia/openapi": "^2.0.0-rc.2",
+    "@pww/db": "workspace:*",
+    "@pww/shared": "workspace:*",
+    "drizzle-orm": "^1.0.0-rc.6",
+    "elysia": "^2.0.0-rc.9",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@pww/config": "workspace:*"
+  }
+}

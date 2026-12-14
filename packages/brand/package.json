@@ -1,0 +1,26 @@
+{
+  "name": "@pww/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@pww/design-tokens": "workspace:*",
+    "@pww/shared": "workspace:*"
+  },
+  "peerDependencies": {
+    "motion": "^15.0.2",
+    "react": "^19.2.0"
+  },
+  "devDependencies": {
+    "@pww/config": "workspace:*",
+    "@types/react": "^19.2.0",
+    "motion": "^15.0.2",
+    "react": "^19.2.0"
+  }
+}

@@ -1,0 +1,13 @@
+**/node_modules
+**/dist
+**/.tanstack
+**/.expo
+.git
+.github
+.env
+.env.*
+!.env.example
+docs
+apps/web
+apps/mobile
+*.log

@@ -1,0 +1,3 @@
+# React Native / Metro (Expo) precisa de node_modules "hoisted" num monorepo.
+[install]
+linker = "hoisted"

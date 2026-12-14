@@ -1,0 +1,91 @@
+import { Inter_400Regular, Inter_500Medium, Inter_600SemiBold } from "@expo-google-fonts/inter";
+import { JetBrainsMono_500Medium } from "@expo-google-fonts/jetbrains-mono";
+import {
+  Manrope_600SemiBold,
+  Manrope_700Bold,
+  Manrope_800ExtraBold,
+} from "@expo-google-fonts/manrope";
+import { useFonts } from "expo-font";
+import { Stack, useRouter, useSegments } from "expo-router";
+import * as SplashScreen from "expo-splash-screen";
+import { StatusBar } from "expo-status-bar";
+import { useEffect } from "react";
+
+import { AnimatedSplashOverlay } from "@/components/animated-icon";
+import { AuthProvider, useAuth } from "@/features/auth/session";
+import { DraftsProvider } from "@/features/capture";
+import { I18nProvider } from "@/i18n";
+
+SplashScreen.preventAutoHideAsync();
+
+/** Splash nativo fica visível enquanto carregam fontes e a sessão guardada. */
+function RootNavigator() {
+  const { ready, session, onboarded } = useAuth();
+  const segments = useSegments();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!ready) return;
+    const group = segments[0];
+    const inAuth = group === "(auth)";
+    const inOnboarding = group === "onboarding";
+
+    if (!onboarded) {
+      if (!inOnboarding) router.replace("/onboarding");
+      return;
+    }
+    if (!session) {
+      if (!inAuth && !inOnboarding) router.replace("/(auth)/login");
+      return;
+    }
+    if (inAuth || inOnboarding) router.replace("/");
+  }, [ready, session, onboarded, segments, router]);
+
+  if (!ready) return null;
+
+  return (
+    <>
+      <StatusBar style="dark" />
+      <Stack
+        screenOptions={{
+          headerShown: false,
+          contentStyle: { backgroundColor: "#FFFFFF" },
+        }}
+      >
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
+        <Stack.Screen name="onboarding" options={{ animation: "fade" }} />
+        <Stack.Screen name="d/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="m/[id]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="u/[slug]" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="notifications" options={{ presentation: "modal" }} />
+        <Stack.Screen name="assistant" options={{ presentation: "modal" }} />
+      </Stack>
+    </>
+  );
+}
+
+export default function RootLayout() {
+  const [fontsLoaded, fontError] = useFonts({
+    Manrope_600SemiBold,
+    Manrope_700Bold,
+    Manrope_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    JetBrainsMono_500Medium,
+  });
+
+  if (!fontsLoaded && !fontError) return null;
+
+  return (
+    <I18nProvider>
+      <AuthProvider>
+        <DraftsProvider>
+          <RootNavigator />
+          <AnimatedSplashOverlay />
+        </DraftsProvider>
+      </AuthProvider>
+    </I18nProvider>
+  );
+}

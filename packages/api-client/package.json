@@ -1,0 +1,20 @@
+{
+  "name": "@pww/api-client",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "devDependencies": {
+    "@pww/api": "workspace:*",
+    "@pww/config": "workspace:*",
+    "elysia": "^2.0.0-rc.9"
+  },
+  "dependencies": {
+    "@elysia/eden": "^2.0.0-rc.2"
+  }
+}

@@ -1,0 +1,205 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Manrope:wght@500;600;700;800&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@custom-variant dark (&:is(.dark *));
+
+/*
+ * Design System v1.0 — POR WHO? & WHY?
+ * Light theme por defeito · Hybrid (editorial + inteligência) · cores flat, sem gradientes.
+ * Paleta-fonte: packages/design-tokens (manter em sincronia). Os tokens que o shadcn exige
+ * (popover, accent, sidebar, chart-*) derivam destes. Correr `shadcn init` de novo sobrescreve isto.
+ */
+:root {
+  --pww-obsidian: #101010;
+  --pww-white: #ffffff;
+  --pww-teal: #00c7b7;
+  --pww-teal-ink: #00a396; /* teal escurecido para texto com contraste AA */
+  --pww-graphite: #252525;
+  --pww-soft-grey: #f4f5f5;
+  --pww-muted-grey: #858b8b;
+  /* Superfície "tinta": secções escuras nos dois temas (rodapé, IA, cartão de membro). */
+  --ink: var(--pww-obsidian);
+  --ink-foreground: var(--pww-white);
+
+  --background: var(--pww-white);
+  --foreground: var(--pww-obsidian);
+  --card: var(--pww-white);
+  --card-foreground: var(--pww-obsidian);
+  --popover: var(--pww-white);
+  --popover-foreground: var(--pww-obsidian);
+  --primary: var(--pww-obsidian);
+  --primary-foreground: var(--pww-white);
+  --secondary: var(--pww-soft-grey);
+  --secondary-foreground: var(--pww-obsidian);
+  --muted: var(--pww-soft-grey);
+  --muted-foreground: #6b7171;
+  --accent: var(--pww-teal);
+  --accent-foreground: var(--pww-obsidian);
+  --destructive: #c92a2a;
+  --destructive-foreground: var(--pww-white);
+  --border: #e4e6e6;
+  --input: #e4e6e6;
+  --ring: var(--pww-teal);
+  --chart-1: var(--pww-teal);
+  --chart-2: var(--pww-obsidian);
+  --chart-3: var(--pww-muted-grey);
+  --chart-4: #3a7bd5;
+  --chart-5: #c98a00;
+  --radius: 0.75rem; /* cards 12 px */
+  --sidebar: var(--pww-soft-grey);
+  --sidebar-foreground: var(--pww-obsidian);
+  --sidebar-primary: var(--pww-obsidian);
+  --sidebar-primary-foreground: var(--pww-white);
+  --sidebar-accent: var(--pww-white);
+  --sidebar-accent-foreground: var(--pww-obsidian);
+  --sidebar-border: #e4e6e6;
+  --sidebar-ring: var(--pww-teal);
+}
+
+/* Tema escuro: Obsidian como fundo, superfícies em degraus de grafite, teal mais vivo para texto. */
+.dark {
+  --pww-teal-ink: #2fd8c9;
+  --ink: #161616;
+  --ink-foreground: var(--pww-white);
+  --background: var(--pww-obsidian);
+  --foreground: #f4f5f5;
+  --card: #171717;
+  --card-foreground: #f4f5f5;
+  --popover: #1b1b1b;
+  --popover-foreground: #f4f5f5;
+  --primary: #f4f5f5;
+  --primary-foreground: var(--pww-obsidian);
+  --secondary: #1f1f1f;
+  --secondary-foreground: #f4f5f5;
+  --muted: #1a1a1a;
+  --muted-foreground: #9aa0a0;
+  --accent: var(--pww-teal);
+  --accent-foreground: var(--pww-obsidian);
+  --destructive: #e5484d;
+  --border: #2a2a2a;
+  --input: #2f2f2f;
+  --ring: var(--pww-teal);
+  --chart-2: #f4f5f5;
+  --sidebar: #131313;
+  --sidebar-foreground: #f4f5f5;
+  --sidebar-primary: #f4f5f5;
+  --sidebar-primary-foreground: var(--pww-obsidian);
+  --sidebar-accent: #1f1f1f;
+  --sidebar-accent-foreground: #f4f5f5;
+  --sidebar-border: #232323;
+}
+
+@theme inline {
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-heading: "Manrope", "Geist", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --color-teal: var(--pww-teal);
+  --color-teal-ink: var(--pww-teal-ink);
+  --color-graphite: var(--pww-graphite);
+  --color-obsidian: var(--pww-obsidian);
+  --color-ink: var(--ink);
+  --color-ink-foreground: var(--ink-foreground);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 2px);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html,
+  body {
+    min-height: 100%;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+    letter-spacing: -0.02em;
+  }
+  ::selection {
+    background: var(--pww-teal);
+    color: var(--pww-obsidian);
+  }
+}
+
+/* Lenis (scroll suave) */
+html.lenis,
+html.lenis body {
+  height: auto;
+}
+/* biome-ignore lint/complexity/noImportantStyles: exigido pelo Lenis */
+.lenis-smooth {
+  scroll-behavior: auto !important;
+}
+.lenis-stopped {
+  overflow: clip;
+}
+
+/* Marquee das categorias: duas cópias, desloca 50% e repete. */
+@keyframes marquee {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(-50%);
+  }
+}
+.marquee-track {
+  animation: marquee 45s linear infinite;
+}
+.marquee-reverse {
+  animation-direction: reverse;
+}
+@media (prefers-reduced-motion: reduce) {
+  .marquee-track {
+    animation: none;
+  }
+}
+
+/* Sem transições durante a troca de tema (evita "fade" de todas as cores). */
+/* biome-ignore lint/complexity/noImportantStyles: troca de tema instantânea, sem transições */
+.theme-switching *,
+.theme-switching *::before,
+.theme-switching *::after {
+  transition: none !important;
+}

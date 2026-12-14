@@ -1,0 +1,18 @@
+/* Design System v1.0 — POR WHO? & WHY? (espelho de src/index.ts; manter em sincronia). */
+:root {
+  --pww-obsidian: #101010;
+  --pww-white: #ffffff;
+  --pww-teal: #00c7b7;
+  --pww-graphite: #252525;
+  --pww-soft-grey: #f4f5f5;
+  --pww-muted-grey: #858b8b;
+  --pww-border: #e4e6e6;
+
+  --pww-font-heading: "Manrope", "Geist", system-ui, sans-serif;
+  --pww-font-body: "Inter", system-ui, sans-serif;
+  --pww-font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  --pww-radius-card: 12px;
+  --pww-button-min-height: 44px;
+  --pww-input-height: 48px;
+}
