@@ -1,5 +1,13 @@
 import { palette } from "@pww/design-tokens";
-import { type EntityCaptureGap, MAX_ENTITY_EVIDENCE, type VerifiableEntityKind } from "@pww/shared";
+import {
+  ENTITY_CATEGORIES,
+  type EntityCaptureGap,
+  type EntityCategory,
+  isCategoryOf,
+  MAX_ENTITY_EVIDENCE,
+  RESPONDENT_ROLES,
+  type VerifiableEntityKind,
+} from "@pww/shared";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
@@ -52,23 +60,42 @@ import { Button, Chip, Field, IconButton, Input, Txt } from "@/ui";
 import { ThreadMark } from "@/ui/dossier";
 
 import { storeEvidence } from "./evidence";
-import { captureGaps, emptyCapture, type FieldCaptureInput, useFieldCaptures } from "./store";
+import { StepDetails } from "./StepDetails";
+import {
+  captureGaps,
+  emptyCapture,
+  type FieldCapture,
+  type FieldCaptureInput,
+  useFieldCaptures,
+} from "./store";
 
-const TOTAL = 5;
+const toInput = ({
+  clientId: _id,
+  createdAt: _c,
+  updatedAt: _u,
+  status: _s,
+  ...rest
+}: FieldCapture): FieldCaptureInput => rest;
+
+const TOTAL = 6;
 /** Linhas do mapa estilizado (percentagens). */
 const GRID_LINES = [14, 28, 42, 56, 70, 84] as const;
-type Step = 1 | 2 | 3 | 4 | 5;
+type Step = 1 | 2 | 3 | 4 | 5 | 6;
 const SPRING = { damping: 20, stiffness: 180 } as const;
 
 const GAP_STEP: Record<EntityCaptureGap, Step> = {
   kind: 1,
+  category: 1,
+  name: 2,
   activity: 2,
   location: 3,
-  evidence: 4,
-  consent: 5,
+  evidence: 5,
+  consent: 6,
 };
 const GAP_LABEL: Record<EntityCaptureGap, MessageKey> = {
   kind: "fc_gap_kind",
+  category: "fc_gap_category",
+  name: "fc_gap_name",
   activity: "fc_gap_activity",
   location: "fc_gap_location",
   evidence: "fc_gap_evidence",
@@ -91,7 +118,7 @@ export function CaptureFlowScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const { t, locale } = useI18n();
-  const { get, save, queue } = useFieldCaptures();
+  const { get, save, queue, ready } = useFieldCaptures();
   const params = useLocalSearchParams<{ id?: string }>();
   const routeId = Array.isArray(params.id) ? params.id[0] : params.id;
   const scrollRef = useRef<ScrollViewInstance>(null);
@@ -99,12 +126,20 @@ export function CaptureFlowScreen() {
   const [clientId, setClientId] = useState<string | undefined>(
     routeId && routeId !== "new" ? routeId : undefined,
   );
+  const editing = Boolean(routeId && routeId !== "new");
   const [data, setData] = useState<FieldCaptureInput>(() => {
-    const existing = routeId && routeId !== "new" ? get(routeId) : undefined;
-    if (!existing) return emptyCapture();
-    const { clientId: _id, createdAt: _c, updatedAt: _u, status: _s, ...rest } = existing;
-    return rest;
+    const existing = editing && routeId ? get(routeId) : undefined;
+    return existing ? toInput(existing) : emptyCapture();
   });
+  // Ao abrir a app directamente num registo, o armazenamento pode ainda não estar lido:
+  // só depois de o ler se carrega o registo, e até lá nada é gravado (não apaga o que existe).
+  const hydrated = useRef(!editing || Boolean(routeId && get(routeId)));
+  useEffect(() => {
+    if (hydrated.current || !ready || !routeId) return;
+    hydrated.current = true;
+    const existing = get(routeId);
+    if (existing) setData(toInput(existing));
+  }, [ready, routeId, get]);
   const [step, setStep] = useState<Step>(() => (clientId ? 2 : 1));
   const [direction, setDirection] = useState<1 | -1>(1);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +159,7 @@ export function CaptureFlowScreen() {
 
   /** Guarda sem perguntar: completo e com consentimento fica na fila; senão, por completar. */
   const persist = useCallback(() => {
-    if (data.name.trim().length < 2) return clientId;
+    if (!hydrated.current || data.name.trim().length < 2) return clientId;
     if (captureGaps(data).length === 0) {
       const result = queue(data, clientId);
       if (result.ok) {
@@ -241,7 +276,12 @@ export function CaptureFlowScreen() {
       return;
     }
     const result = queue(data, clientId);
-    if (!result.ok) return;
+    if (!result.ok) {
+      setError(t("fc_save_failed"));
+      haptic("select");
+      return;
+    }
+    setError(null);
     haptic("success");
     setDoneId(result.id);
   };
@@ -322,9 +362,20 @@ export function CaptureFlowScreen() {
             {step === 1 ? (
               <StepKind
                 value={data.kind}
+                category={data.category}
                 onSelect={(kind) => {
                   haptic("select");
-                  update({ kind });
+                  // mudar de tipo limpa a categoria que já não pertence a esse tipo
+                  update({
+                    kind,
+                    category:
+                      data.category && isCategoryOf(kind, data.category) ? data.category : null,
+                  });
+                  setTimeout(() => scrollRef.current?.scrollToEnd({ animated: true }), 120);
+                }}
+                onCategory={(category) => {
+                  haptic("select");
+                  update({ category });
                   setTimeout(() => {
                     setDirection(1);
                     setStep(2);
@@ -346,6 +397,7 @@ export function CaptureFlowScreen() {
                     placeholder={t(
                       data.kind === "business" ? "fc_name_ph_business" : "fc_name_ph_producer",
                     )}
+                    autoCapitalize="words"
                     autoFocus={!data.name}
                     maxLength={160}
                     style={styles.bigInput}
@@ -361,7 +413,13 @@ export function CaptureFlowScreen() {
                     accessibilityLabel={t("fc_activity")}
                   />
                   <View style={styles.chips}>
-                    {t(data.kind === "business" ? "fc_sug_business" : "fc_sug_producer")
+                    {t(
+                      data.category
+                        ? (`sug_${data.category}` as MessageKey)
+                        : data.kind === "business"
+                          ? "fc_sug_business"
+                          : "fc_sug_producer",
+                    )
                       .split("|")
                       .map((item) => {
                         const parts = data.activity
@@ -397,6 +455,21 @@ export function CaptureFlowScreen() {
                     maxLength={30}
                     accessibilityLabel={t("fc_phone")}
                   />
+                </Field>
+                <Field label={t("fc_respondent")} hint={t("fc_respondent_note")}>
+                  <View style={styles.chips}>
+                    {RESPONDENT_ROLES.map((role) => (
+                      <Chip
+                        key={role}
+                        label={t(`resp_${role}`)}
+                        active={data.respondent === role}
+                        onPress={() => {
+                          haptic("select");
+                          update({ respondent: role });
+                        }}
+                      />
+                    ))}
+                  </View>
                 </Field>
               </View>
             ) : null}
@@ -435,6 +508,16 @@ export function CaptureFlowScreen() {
             ) : null}
 
             {step === 4 ? (
+              <StepDetails
+                kind={data.kind}
+                details={data.details}
+                witnesses={data.witnesses}
+                onDetails={(patch) => update({ details: { ...data.details, ...patch } })}
+                onWitnesses={(witnesses) => update({ witnesses })}
+              />
+            ) : null}
+
+            {step === 5 ? (
               <View style={styles.stepBody}>
                 <StepTitle title={t("fc_s4_title")} body={t("fc_s4_body")} />
                 <View style={styles.photoActions}>
@@ -504,7 +587,7 @@ export function CaptureFlowScreen() {
               </View>
             ) : null}
 
-            {step === 5 ? (
+            {step === 6 ? (
               <View style={styles.stepBody}>
                 <StepTitle title={t("fc_s5_title")} body={t("fc_s5_body")} />
                 <View style={[styles.quote, { backgroundColor: theme.surface }]}>
@@ -526,6 +609,11 @@ export function CaptureFlowScreen() {
                     update({ consentAt: on ? new Date().toISOString() : null });
                   }}
                 />
+                {error && step === TOTAL ? (
+                  <Txt variant="smallStrong" color="#B3261E">
+                    {error}
+                  </Txt>
+                ) : null}
                 {gaps.length > 0 ? (
                   <View style={[styles.gaps, { borderColor: theme.border }]}>
                     <Txt variant="smallStrong">{t("fc_missing")}</Txt>
@@ -609,10 +697,14 @@ function StepTitle({ title, body }: { title: string; body: string }) {
 
 function StepKind({
   value,
+  category,
   onSelect,
+  onCategory,
 }: {
   value: VerifiableEntityKind | null;
+  category: EntityCategory | null;
   onSelect: (kind: VerifiableEntityKind) => void;
+  onCategory: (category: EntityCategory) => void;
 }) {
   const { t } = useI18n();
   const options = [
@@ -634,7 +726,65 @@ function StepKind({
           />
         </Animated.View>
       ))}
+      {value ? (
+        <Animated.View key={value} entering={FadeIn.duration(180)} style={styles.categories}>
+          <StepTitle title={t("fc_category_title")} body={t("fc_category_body")} />
+          {ENTITY_CATEGORIES[value].map((item, index) => (
+            <CategoryRow
+              key={item}
+              index={index}
+              title={t(`cat_${item}`)}
+              body={t(`cat_${item}_d`)}
+              active={category === item}
+              onPress={() => onCategory(item)}
+            />
+          ))}
+        </Animated.View>
+      ) : null}
     </View>
+  );
+}
+
+/** Categoria como linha de índice: número em mono, nome, descrição; fio teal quando escolhida. */
+function CategoryRow({
+  index,
+  title,
+  body,
+  active,
+  onPress,
+}: {
+  index: number;
+  title: string;
+  body: string;
+  active: boolean;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="radio"
+      accessibilityState={{ selected: active }}
+      accessibilityLabel={title}
+      accessibilityHint={body}
+      style={({ pressed }) => [
+        styles.categoryRow,
+        { borderBottomColor: theme.border },
+        active && { backgroundColor: theme.surface },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Txt variant="mono" color={active ? palette.teal : theme.muted} style={styles.categoryIndex}>
+        {String(index + 1).padStart(2, "0")}
+      </Txt>
+      <View style={styles.flex}>
+        <Txt variant="bodyStrong">{title}</Txt>
+        <Txt variant="small" color={theme.textSecondary}>
+          {body}
+        </Txt>
+      </View>
+      {active ? <ThreadMark width={30} /> : null}
+    </Pressable>
   );
 }
 
@@ -945,6 +1095,17 @@ const styles = StyleSheet.create({
   stepTitle: { gap: Spacing.two, marginTop: Spacing.two },
   bigInput: { fontSize: 20, minHeight: 56, fontFamily: Fonts.headingSemi },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
+  categories: { gap: Spacing.two, marginTop: Spacing.four },
+  categoryRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+    minHeight: 64,
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.two,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+  },
+  categoryIndex: { fontSize: 12, width: 20 },
   kindCard: {
     padding: Spacing.four,
     borderRadius: 8,

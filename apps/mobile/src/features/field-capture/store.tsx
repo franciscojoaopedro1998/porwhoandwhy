@@ -1,7 +1,11 @@
 import {
   type EntityCaptureGap,
   EntityCaptureRegister,
+  type EntityCategory,
+  type EntityDetails,
+  type EntityWitness,
   entityCaptureGaps,
+  type RESPONDENT_ROLES,
   type VerifiableEntityKind,
 } from "@pww/shared";
 import * as Crypto from "expo-crypto";
@@ -12,6 +16,7 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from "react";
 
@@ -32,9 +37,13 @@ export type FieldCaptureStatus = "draft" | "queued" | "synced";
 export type FieldCapture = {
   clientId: string;
   kind: VerifiableEntityKind | null;
+  category: EntityCategory | null;
   name: string;
   activity: string;
   holderPhone: string;
+  respondent: (typeof RESPONDENT_ROLES)[number];
+  details: EntityDetails;
+  witnesses: EntityWitness[];
   location: { label: string; latitude?: number; longitude?: number } | null;
   evidence: StoredEvidence[];
   consentAt: string | null;
@@ -50,11 +59,22 @@ export type FieldCaptureInput = Omit<
   "clientId" | "createdAt" | "updatedAt" | "status"
 >;
 
+export const emptyDetails = (): EntityDetails => ({
+  products: [],
+  season: [],
+  payments: [],
+  needs: [],
+});
+
 export const emptyCapture = (): FieldCaptureInput => ({
   kind: null,
+  category: null,
   name: "",
   activity: "",
   holderPhone: "",
+  respondent: "holder",
+  details: emptyDetails(),
+  witnesses: [],
   location: null,
   evidence: [],
   consentAt: null,
@@ -65,6 +85,8 @@ export const emptyCapture = (): FieldCaptureInput => ({
 export function captureGaps(capture: FieldCaptureInput): EntityCaptureGap[] {
   return entityCaptureGaps({
     kind: capture.kind,
+    category: capture.category,
+    name: capture.name,
     activity: capture.activity,
     location: capture.location,
     evidenceCount: capture.evidence.length,
@@ -77,9 +99,16 @@ export function toRegisterPayload(clientId: string, capture: FieldCaptureInput) 
   return EntityCaptureRegister.safeParse({
     clientId,
     kind: capture.kind ?? undefined,
+    category: capture.category ?? undefined,
     name: capture.name,
     activity: capture.activity,
     holderPhone: capture.holderPhone || undefined,
+    respondent: capture.respondent,
+    details: {
+      ...capture.details,
+      quantity: capture.details.quantity || undefined,
+    },
+    witnesses: capture.witnesses.filter((item) => item.name.trim().length >= 2),
     location: capture.location ?? undefined,
     evidence: capture.evidence.map((item) => ({
       clientId: item.clientId,
@@ -110,10 +139,18 @@ function parse(raw: string | null): FieldCapture[] {
   try {
     const value: unknown = JSON.parse(raw);
     if (!Array.isArray(value)) return [];
-    return value.filter(
-      (item): item is FieldCapture =>
-        !!item && typeof item.clientId === "string" && Array.isArray(item.evidence),
-    );
+    return value
+      .filter(
+        (item): item is FieldCapture =>
+          !!item && typeof item.clientId === "string" && Array.isArray(item.evidence),
+      )
+      .map((item) => ({
+        // registos da versão anterior não tinham categoria, detalhes nem testemunhas
+        ...emptyCapture(),
+        ...item,
+        details: { ...emptyDetails(), ...(item.details ?? {}) },
+        witnesses: Array.isArray(item.witnesses) ? item.witnesses : [],
+      }));
   } catch {
     return [];
   }
@@ -127,20 +164,36 @@ export function FieldCaptureProvider({ children }: { children: ReactNode }) {
     let alive = true;
     void storage.get(KEY).then((raw) => {
       if (!alive) return;
-      setCaptures(parse(raw));
+      let result = parse(raw);
+      loaded.current = true;
+      for (const change of pending.current) result = change(result);
+      const hadPending = pending.current.length > 0;
+      pending.current = [];
+      current.current = result;
+      setCaptures(result);
       setReady(true);
+      if (hadPending) void storage.set(KEY, JSON.stringify(result));
     });
     return () => {
       alive = false;
     };
   }, []);
 
+  // Cópia síncrona do estado: as escritas usam-na, e não o updater do setState (que o React pode repetir).
+  const current = useRef<FieldCapture[]>([]);
+  const loaded = useRef(false);
+  const pending = useRef<((prev: FieldCapture[]) => FieldCapture[])[]>([]);
+
   const commit = useCallback((next: (prev: FieldCapture[]) => FieldCapture[]) => {
-    setCaptures((prev) => {
-      const result = next(prev);
-      void storage.set(KEY, JSON.stringify(result));
-      return result;
-    });
+    // Antes de ler o que está no telemóvel, não se escreve: guardar por cima apagaria os registos.
+    if (!loaded.current) {
+      pending.current.push(next);
+      return;
+    }
+    const result = next(current.current);
+    current.current = result;
+    setCaptures(result);
+    void storage.set(KEY, JSON.stringify(result));
   }, []);
 
   const upsert = useCallback(
@@ -152,7 +205,10 @@ export function FieldCaptureProvider({ children }: { children: ReactNode }) {
         if (existing) {
           // fotos removidas durante a edição deixam de ocupar espaço
           const kept = new Set(input.evidence.map((item) => item.uri));
-          for (const old of existing.evidence) if (!kept.has(old.uri)) deleteEvidence(old.uri);
+          const dropped = existing.evidence.filter((old) => !kept.has(old.uri));
+          queueMicrotask(() => {
+            for (const old of dropped) deleteEvidence(old.uri);
+          });
           return prev.map((item) =>
             item.clientId === id ? { ...item, ...input, status, updatedAt: now } : item,
           );
@@ -183,7 +239,10 @@ export function FieldCaptureProvider({ children }: { children: ReactNode }) {
     (clientId) => {
       commit((prev) => {
         const target = prev.find((item) => item.clientId === clientId);
-        for (const evidence of target?.evidence ?? []) deleteEvidence(evidence.uri);
+        const files = target?.evidence ?? [];
+        queueMicrotask(() => {
+          for (const evidence of files) deleteEvidence(evidence.uri);
+        });
         return prev.filter((item) => item.clientId !== clientId);
       });
     },

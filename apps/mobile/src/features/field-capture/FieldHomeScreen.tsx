@@ -176,9 +176,11 @@ function Ficha({
   const { t, locale } = useI18n();
   const cover = item.evidence[0];
   const proofs = item.evidence.length;
-  const kind = item.kind
-    ? t(item.kind === "business" ? "fc_kind_business" : "fc_kind_producer")
-    : null;
+  const kind = item.category
+    ? t(`cat_${item.category}`)
+    : item.kind
+      ? t(item.kind === "business" ? "fc_kind_business" : "fc_kind_producer")
+      : null;
   const place = item.location?.label.split(",")[0]?.trim();
   const queued = item.status !== "draft";
 

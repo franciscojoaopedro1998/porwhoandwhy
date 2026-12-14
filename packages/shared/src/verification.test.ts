@@ -21,6 +21,7 @@ test("registar exige consentimento do titular", () => {
   const input = {
     ...base,
     kind: "producer",
+    category: "farming",
     activity: "Tomate, 2 hectares",
     location: { label: "Catumbela, Benguela" },
     evidence: [photo],
@@ -46,10 +47,66 @@ test("lista o que falta para registar", () => {
   expect(
     entityCaptureGaps({
       kind: "business",
+      category: "shop",
       activity: "Cantina",
       location: { label: "Cazenga" },
       evidenceCount: 1,
       consent: true,
     }),
   ).toEqual([]);
+});
+
+test("categoria tem de pertencer ao tipo", () => {
+  const input = {
+    ...base,
+    kind: "producer",
+    category: "shop",
+    activity: "Tomate",
+    location: { label: "Catumbela" },
+    evidence: [photo],
+    consent: { given: true, at: "2026-12-14T10:02:00Z" },
+  };
+  expect(EntityCaptureRegister.safeParse(input).success).toBe(false);
+  expect(EntityCaptureRegister.safeParse({ ...input, category: "farming" }).success).toBe(true);
+  expect(
+    entityCaptureGaps({
+      kind: "producer",
+      category: "shop",
+      name: "Sr. António",
+      activity: "Tomate",
+      location: { label: "Catumbela" },
+      evidenceCount: 1,
+      consent: true,
+    }),
+  ).toEqual(["category"]);
+});
+
+test("nome curto aparece no que falta", () => {
+  expect(
+    entityCaptureGaps({
+      kind: "business",
+      category: "shop",
+      name: "A",
+      activity: "Cantina",
+      location: { label: "Cazenga" },
+      evidenceCount: 1,
+      consent: true,
+    }),
+  ).toEqual(["name"]);
+});
+
+test("detalhes e testemunhas no rascunho", () => {
+  const r = EntityCaptureDraft.safeParse({
+    ...base,
+    details: {
+      products: ["Tomate"],
+      season: [6, 7],
+      payments: ["unitel_money"],
+      needs: ["transport"],
+    },
+    witnesses: [{ name: "Sr. Domingos", relation: "neighbour" }],
+  });
+  expect(r.success).toBe(true);
+  const bad = EntityCaptureDraft.safeParse({ ...base, details: { season: [13] } });
+  expect(bad.success).toBe(false);
 });
