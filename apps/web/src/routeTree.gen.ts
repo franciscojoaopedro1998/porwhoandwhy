@@ -18,7 +18,6 @@ import { Route as WelcomeRouteImport } from './routes/welcome'
 import { Route as AppAssistantRouteImport } from './routes/_app/assistant'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppIdentityRouteImport } from './routes/_app/identity'
-import { Route as AppMissionsRouteImport } from './routes/_app/missions'
 import { Route as AppSavedRouteImport } from './routes/_app/saved'
 import { Route as AppTeamRouteImport } from './routes/_app/team'
 import { Route as AuthLoginRouteImport } from './routes/_auth/login'
@@ -26,14 +25,18 @@ import { Route as AuthRecoverRouteImport } from './routes/_auth/recover'
 import { Route as AuthSignupRouteImport } from './routes/_auth/signup'
 import { Route as SiteIndexRouteImport } from './routes/_site/index'
 import { Route as SitePrivacyRouteImport } from './routes/_site/privacy'
+import { Route as SiteResultsRouteImport } from './routes/_site/results'
 import { Route as SiteSearchRouteImport } from './routes/_site/search'
 import { Route as SiteTermsRouteImport } from './routes/_site/terms'
 import { Route as VerifyRefRouteImport } from './routes/verify/$ref'
 import { Route as AppDiscoveriesIndexRouteImport } from './routes/_app/discoveries/index'
 import { Route as AppDiscoveriesIdRouteImport } from './routes/_app/discoveries/$id'
 import { Route as AppDiscoveriesNewRouteImport } from './routes/_app/discoveries/new'
+import { Route as AppFormsIndexRouteImport } from './routes/_app/forms/index'
 import { Route as AppGroupsIndexRouteImport } from './routes/_app/groups/index'
 import { Route as AppGroupsNewRouteImport } from './routes/_app/groups/new'
+import { Route as AppMissionsIndexRouteImport } from './routes/_app/missions/index'
+import { Route as AppMissionsNewRouteImport } from './routes/_app/missions/new'
 import { Route as AppPurchasesIndexRouteImport } from './routes/_app/purchases/index'
 import { Route as AppPurchasesIdRouteImport } from './routes/_app/purchases/$id'
 import { Route as AppSettingsIndexRouteImport } from './routes/_app/settings/index'
@@ -45,6 +48,13 @@ import { Route as SiteExploreIndexRouteImport } from './routes/_site/explore/ind
 import { Route as SiteGSlugRouteImport } from './routes/_site/g/$slug'
 import { Route as SiteRegionsRegionRouteImport } from './routes/_site/regions/$region'
 import { Route as SiteUSlugRouteImport } from './routes/_site/u/$slug'
+import { Route as AppFormsIdIndexRouteImport } from './routes/_app/forms/$id.index'
+import { Route as AppFormsIdEditRouteImport } from './routes/_app/forms/$id.edit'
+import { Route as AppFormsIdManageRouteImport } from './routes/_app/forms/$id.manage'
+import { Route as AppFormsIdPublishRouteImport } from './routes/_app/forms/$id.publish'
+import { Route as AppMissionsIdIndexRouteImport } from './routes/_app/missions/$id.index'
+import { Route as AppMissionsIdEditRouteImport } from './routes/_app/missions/$id.edit'
+import { Route as AppMissionsAIdRouteImport } from './routes/_app/missions/a.$id'
 import { Route as SiteExploreCategoryIndexRouteImport } from './routes/_site/explore/$category.index'
 import { Route as SiteExploreCategoryRegionRouteImport } from './routes/_site/explore/$category.$region'
 
@@ -90,11 +100,6 @@ const AppIdentityRoute = AppIdentityRouteImport.update({
   path: '/identity',
   getParentRoute: () => AppRoute,
 } as any)
-const AppMissionsRoute = AppMissionsRouteImport.update({
-  id: '/missions',
-  path: '/missions',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppSavedRoute = AppSavedRouteImport.update({
   id: '/saved',
   path: '/saved',
@@ -130,6 +135,11 @@ const SitePrivacyRoute = SitePrivacyRouteImport.update({
   path: '/privacy',
   getParentRoute: () => SiteRoute,
 } as any)
+const SiteResultsRoute = SiteResultsRouteImport.update({
+  id: '/results',
+  path: '/results',
+  getParentRoute: () => SiteRoute,
+} as any)
 const SiteSearchRoute = SiteSearchRouteImport.update({
   id: '/search',
   path: '/search',
@@ -160,6 +170,11 @@ const AppDiscoveriesNewRoute = AppDiscoveriesNewRouteImport.update({
   path: '/discoveries/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFormsIndexRoute = AppFormsIndexRouteImport.update({
+  id: '/forms/',
+  path: '/forms/',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppGroupsIndexRoute = AppGroupsIndexRouteImport.update({
   id: '/groups/',
   path: '/groups/',
@@ -168,6 +183,16 @@ const AppGroupsIndexRoute = AppGroupsIndexRouteImport.update({
 const AppGroupsNewRoute = AppGroupsNewRouteImport.update({
   id: '/groups/new',
   path: '/groups/new',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMissionsIndexRoute = AppMissionsIndexRouteImport.update({
+  id: '/missions/',
+  path: '/missions/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMissionsNewRoute = AppMissionsNewRouteImport.update({
+  id: '/missions/new',
+  path: '/missions/new',
   getParentRoute: () => AppRoute,
 } as any)
 const AppPurchasesIndexRoute = AppPurchasesIndexRouteImport.update({
@@ -225,6 +250,41 @@ const SiteUSlugRoute = SiteUSlugRouteImport.update({
   path: '/u/$slug',
   getParentRoute: () => SiteRoute,
 } as any)
+const AppFormsIdIndexRoute = AppFormsIdIndexRouteImport.update({
+  id: '/forms/$id/',
+  path: '/forms/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFormsIdEditRoute = AppFormsIdEditRouteImport.update({
+  id: '/forms/$id/edit',
+  path: '/forms/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFormsIdManageRoute = AppFormsIdManageRouteImport.update({
+  id: '/forms/$id/manage',
+  path: '/forms/$id/manage',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFormsIdPublishRoute = AppFormsIdPublishRouteImport.update({
+  id: '/forms/$id/publish',
+  path: '/forms/$id/publish',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMissionsIdIndexRoute = AppMissionsIdIndexRouteImport.update({
+  id: '/missions/$id/',
+  path: '/missions/$id/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMissionsIdEditRoute = AppMissionsIdEditRouteImport.update({
+  id: '/missions/$id/edit',
+  path: '/missions/$id/edit',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppMissionsAIdRoute = AppMissionsAIdRouteImport.update({
+  id: '/missions/a/$id',
+  path: '/missions/a/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const SiteExploreCategoryIndexRoute =
   SiteExploreCategoryIndexRouteImport.update({
     id: '/explore/$category/',
@@ -246,19 +306,20 @@ export interface FileRoutesByFullPath {
   '/assistant': typeof AppAssistantRoute
   '/dashboard': typeof AppDashboardRoute
   '/identity': typeof AppIdentityRoute
-  '/missions': typeof AppMissionsRoute
   '/saved': typeof AppSavedRoute
   '/team': typeof AppTeamRoute
   '/login': typeof AuthLoginRoute
   '/recover': typeof AuthRecoverRoute
   '/signup': typeof AuthSignupRoute
   '/privacy': typeof SitePrivacyRoute
+  '/results': typeof SiteResultsRoute
   '/search': typeof SiteSearchRoute
   '/terms': typeof SiteTermsRoute
   '/verify/$ref': typeof VerifyRefRoute
   '/discoveries/$id': typeof AppDiscoveriesIdRoute
   '/discoveries/new': typeof AppDiscoveriesNewRoute
   '/groups/new': typeof AppGroupsNewRoute
+  '/missions/new': typeof AppMissionsNewRoute
   '/purchases/$id': typeof AppPurchasesIdRoute
   '/settings/delete': typeof AppSettingsDeleteRoute
   '/join/$token': typeof AuthJoinTokenRoute
@@ -268,11 +329,20 @@ export interface FileRoutesByFullPath {
   '/regions/$region': typeof SiteRegionsRegionRoute
   '/u/$slug': typeof SiteUSlugRoute
   '/discoveries/': typeof AppDiscoveriesIndexRoute
+  '/forms/': typeof AppFormsIndexRoute
   '/groups/': typeof AppGroupsIndexRoute
+  '/missions/': typeof AppMissionsIndexRoute
   '/purchases/': typeof AppPurchasesIndexRoute
   '/settings/': typeof AppSettingsIndexRoute
   '/explore/': typeof SiteExploreIndexRoute
+  '/forms/$id/edit': typeof AppFormsIdEditRoute
+  '/forms/$id/manage': typeof AppFormsIdManageRoute
+  '/forms/$id/publish': typeof AppFormsIdPublishRoute
+  '/missions/$id/edit': typeof AppMissionsIdEditRoute
+  '/missions/a/$id': typeof AppMissionsAIdRoute
   '/explore/$category/$region': typeof SiteExploreCategoryRegionRoute
+  '/forms/$id/': typeof AppFormsIdIndexRoute
+  '/missions/$id/': typeof AppMissionsIdIndexRoute
   '/explore/$category/': typeof SiteExploreCategoryIndexRoute
 }
 export interface FileRoutesByTo {
@@ -283,19 +353,20 @@ export interface FileRoutesByTo {
   '/assistant': typeof AppAssistantRoute
   '/dashboard': typeof AppDashboardRoute
   '/identity': typeof AppIdentityRoute
-  '/missions': typeof AppMissionsRoute
   '/saved': typeof AppSavedRoute
   '/team': typeof AppTeamRoute
   '/login': typeof AuthLoginRoute
   '/recover': typeof AuthRecoverRoute
   '/signup': typeof AuthSignupRoute
   '/privacy': typeof SitePrivacyRoute
+  '/results': typeof SiteResultsRoute
   '/search': typeof SiteSearchRoute
   '/terms': typeof SiteTermsRoute
   '/verify/$ref': typeof VerifyRefRoute
   '/discoveries/$id': typeof AppDiscoveriesIdRoute
   '/discoveries/new': typeof AppDiscoveriesNewRoute
   '/groups/new': typeof AppGroupsNewRoute
+  '/missions/new': typeof AppMissionsNewRoute
   '/purchases/$id': typeof AppPurchasesIdRoute
   '/settings/delete': typeof AppSettingsDeleteRoute
   '/join/$token': typeof AuthJoinTokenRoute
@@ -305,11 +376,20 @@ export interface FileRoutesByTo {
   '/regions/$region': typeof SiteRegionsRegionRoute
   '/u/$slug': typeof SiteUSlugRoute
   '/discoveries': typeof AppDiscoveriesIndexRoute
+  '/forms': typeof AppFormsIndexRoute
   '/groups': typeof AppGroupsIndexRoute
+  '/missions': typeof AppMissionsIndexRoute
   '/purchases': typeof AppPurchasesIndexRoute
   '/settings': typeof AppSettingsIndexRoute
   '/explore': typeof SiteExploreIndexRoute
+  '/forms/$id/edit': typeof AppFormsIdEditRoute
+  '/forms/$id/manage': typeof AppFormsIdManageRoute
+  '/forms/$id/publish': typeof AppFormsIdPublishRoute
+  '/missions/$id/edit': typeof AppMissionsIdEditRoute
+  '/missions/a/$id': typeof AppMissionsAIdRoute
   '/explore/$category/$region': typeof SiteExploreCategoryRegionRoute
+  '/forms/$id': typeof AppFormsIdIndexRoute
+  '/missions/$id': typeof AppMissionsIdIndexRoute
   '/explore/$category': typeof SiteExploreCategoryIndexRoute
 }
 export interface FileRoutesById {
@@ -323,13 +403,13 @@ export interface FileRoutesById {
   '/_app/assistant': typeof AppAssistantRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/identity': typeof AppIdentityRoute
-  '/_app/missions': typeof AppMissionsRoute
   '/_app/saved': typeof AppSavedRoute
   '/_app/team': typeof AppTeamRoute
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/recover': typeof AuthRecoverRoute
   '/_auth/signup': typeof AuthSignupRoute
   '/_site/privacy': typeof SitePrivacyRoute
+  '/_site/results': typeof SiteResultsRoute
   '/_site/search': typeof SiteSearchRoute
   '/_site/terms': typeof SiteTermsRoute
   '/verify/$ref': typeof VerifyRefRoute
@@ -337,6 +417,7 @@ export interface FileRoutesById {
   '/_app/discoveries/$id': typeof AppDiscoveriesIdRoute
   '/_app/discoveries/new': typeof AppDiscoveriesNewRoute
   '/_app/groups/new': typeof AppGroupsNewRoute
+  '/_app/missions/new': typeof AppMissionsNewRoute
   '/_app/purchases/$id': typeof AppPurchasesIdRoute
   '/_app/settings/delete': typeof AppSettingsDeleteRoute
   '/_auth/join/$token': typeof AuthJoinTokenRoute
@@ -346,11 +427,20 @@ export interface FileRoutesById {
   '/_site/regions/$region': typeof SiteRegionsRegionRoute
   '/_site/u/$slug': typeof SiteUSlugRoute
   '/_app/discoveries/': typeof AppDiscoveriesIndexRoute
+  '/_app/forms/': typeof AppFormsIndexRoute
   '/_app/groups/': typeof AppGroupsIndexRoute
+  '/_app/missions/': typeof AppMissionsIndexRoute
   '/_app/purchases/': typeof AppPurchasesIndexRoute
   '/_app/settings/': typeof AppSettingsIndexRoute
   '/_site/explore/': typeof SiteExploreIndexRoute
+  '/_app/forms/$id/edit': typeof AppFormsIdEditRoute
+  '/_app/forms/$id/manage': typeof AppFormsIdManageRoute
+  '/_app/forms/$id/publish': typeof AppFormsIdPublishRoute
+  '/_app/missions/$id/edit': typeof AppMissionsIdEditRoute
+  '/_app/missions/a/$id': typeof AppMissionsAIdRoute
   '/_site/explore/$category/$region': typeof SiteExploreCategoryRegionRoute
+  '/_app/forms/$id/': typeof AppFormsIdIndexRoute
+  '/_app/missions/$id/': typeof AppMissionsIdIndexRoute
   '/_site/explore/$category/': typeof SiteExploreCategoryIndexRoute
 }
 export interface FileRouteTypes {
@@ -363,19 +453,20 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/dashboard'
     | '/identity'
-    | '/missions'
     | '/saved'
     | '/team'
     | '/login'
     | '/recover'
     | '/signup'
     | '/privacy'
+    | '/results'
     | '/search'
     | '/terms'
     | '/verify/$ref'
     | '/discoveries/$id'
     | '/discoveries/new'
     | '/groups/new'
+    | '/missions/new'
     | '/purchases/$id'
     | '/settings/delete'
     | '/join/$token'
@@ -385,11 +476,20 @@ export interface FileRouteTypes {
     | '/regions/$region'
     | '/u/$slug'
     | '/discoveries/'
+    | '/forms/'
     | '/groups/'
+    | '/missions/'
     | '/purchases/'
     | '/settings/'
     | '/explore/'
+    | '/forms/$id/edit'
+    | '/forms/$id/manage'
+    | '/forms/$id/publish'
+    | '/missions/$id/edit'
+    | '/missions/a/$id'
     | '/explore/$category/$region'
+    | '/forms/$id/'
+    | '/missions/$id/'
     | '/explore/$category/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -400,19 +500,20 @@ export interface FileRouteTypes {
     | '/assistant'
     | '/dashboard'
     | '/identity'
-    | '/missions'
     | '/saved'
     | '/team'
     | '/login'
     | '/recover'
     | '/signup'
     | '/privacy'
+    | '/results'
     | '/search'
     | '/terms'
     | '/verify/$ref'
     | '/discoveries/$id'
     | '/discoveries/new'
     | '/groups/new'
+    | '/missions/new'
     | '/purchases/$id'
     | '/settings/delete'
     | '/join/$token'
@@ -422,11 +523,20 @@ export interface FileRouteTypes {
     | '/regions/$region'
     | '/u/$slug'
     | '/discoveries'
+    | '/forms'
     | '/groups'
+    | '/missions'
     | '/purchases'
     | '/settings'
     | '/explore'
+    | '/forms/$id/edit'
+    | '/forms/$id/manage'
+    | '/forms/$id/publish'
+    | '/missions/$id/edit'
+    | '/missions/a/$id'
     | '/explore/$category/$region'
+    | '/forms/$id'
+    | '/missions/$id'
     | '/explore/$category'
   id:
     | '__root__'
@@ -439,13 +549,13 @@ export interface FileRouteTypes {
     | '/_app/assistant'
     | '/_app/dashboard'
     | '/_app/identity'
-    | '/_app/missions'
     | '/_app/saved'
     | '/_app/team'
     | '/_auth/login'
     | '/_auth/recover'
     | '/_auth/signup'
     | '/_site/privacy'
+    | '/_site/results'
     | '/_site/search'
     | '/_site/terms'
     | '/verify/$ref'
@@ -453,6 +563,7 @@ export interface FileRouteTypes {
     | '/_app/discoveries/$id'
     | '/_app/discoveries/new'
     | '/_app/groups/new'
+    | '/_app/missions/new'
     | '/_app/purchases/$id'
     | '/_app/settings/delete'
     | '/_auth/join/$token'
@@ -462,11 +573,20 @@ export interface FileRouteTypes {
     | '/_site/regions/$region'
     | '/_site/u/$slug'
     | '/_app/discoveries/'
+    | '/_app/forms/'
     | '/_app/groups/'
+    | '/_app/missions/'
     | '/_app/purchases/'
     | '/_app/settings/'
     | '/_site/explore/'
+    | '/_app/forms/$id/edit'
+    | '/_app/forms/$id/manage'
+    | '/_app/forms/$id/publish'
+    | '/_app/missions/$id/edit'
+    | '/_app/missions/a/$id'
     | '/_site/explore/$category/$region'
+    | '/_app/forms/$id/'
+    | '/_app/missions/$id/'
     | '/_site/explore/$category/'
   fileRoutesById: FileRoutesById
 }
@@ -545,13 +665,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppIdentityRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/missions': {
-      id: '/_app/missions'
-      path: '/missions'
-      fullPath: '/missions'
-      preLoaderRoute: typeof AppMissionsRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/saved': {
       id: '/_app/saved'
       path: '/saved'
@@ -601,6 +714,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitePrivacyRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_site/results': {
+      id: '/_site/results'
+      path: '/results'
+      fullPath: '/results'
+      preLoaderRoute: typeof SiteResultsRouteImport
+      parentRoute: typeof SiteRoute
+    }
     '/_site/search': {
       id: '/_site/search'
       path: '/search'
@@ -643,6 +763,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDiscoveriesNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/forms/': {
+      id: '/_app/forms/'
+      path: '/forms'
+      fullPath: '/forms/'
+      preLoaderRoute: typeof AppFormsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/groups/': {
       id: '/_app/groups/'
       path: '/groups'
@@ -655,6 +782,20 @@ declare module '@tanstack/react-router' {
       path: '/groups/new'
       fullPath: '/groups/new'
       preLoaderRoute: typeof AppGroupsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/missions/': {
+      id: '/_app/missions/'
+      path: '/missions'
+      fullPath: '/missions/'
+      preLoaderRoute: typeof AppMissionsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/missions/new': {
+      id: '/_app/missions/new'
+      path: '/missions/new'
+      fullPath: '/missions/new'
+      preLoaderRoute: typeof AppMissionsNewRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/purchases/': {
@@ -734,6 +875,55 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SiteUSlugRouteImport
       parentRoute: typeof SiteRoute
     }
+    '/_app/forms/$id/': {
+      id: '/_app/forms/$id/'
+      path: '/forms/$id'
+      fullPath: '/forms/$id/'
+      preLoaderRoute: typeof AppFormsIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/forms/$id/edit': {
+      id: '/_app/forms/$id/edit'
+      path: '/forms/$id/edit'
+      fullPath: '/forms/$id/edit'
+      preLoaderRoute: typeof AppFormsIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/forms/$id/manage': {
+      id: '/_app/forms/$id/manage'
+      path: '/forms/$id/manage'
+      fullPath: '/forms/$id/manage'
+      preLoaderRoute: typeof AppFormsIdManageRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/forms/$id/publish': {
+      id: '/_app/forms/$id/publish'
+      path: '/forms/$id/publish'
+      fullPath: '/forms/$id/publish'
+      preLoaderRoute: typeof AppFormsIdPublishRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/missions/$id/': {
+      id: '/_app/missions/$id/'
+      path: '/missions/$id'
+      fullPath: '/missions/$id/'
+      preLoaderRoute: typeof AppMissionsIdIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/missions/$id/edit': {
+      id: '/_app/missions/$id/edit'
+      path: '/missions/$id/edit'
+      fullPath: '/missions/$id/edit'
+      preLoaderRoute: typeof AppMissionsIdEditRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/missions/a/$id': {
+      id: '/_app/missions/a/$id'
+      path: '/missions/a/$id'
+      fullPath: '/missions/a/$id'
+      preLoaderRoute: typeof AppMissionsAIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_site/explore/$category/': {
       id: '/_site/explore/$category/'
       path: '/explore/$category'
@@ -755,36 +945,54 @@ interface AppRouteChildren {
   AppAssistantRoute: typeof AppAssistantRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppIdentityRoute: typeof AppIdentityRoute
-  AppMissionsRoute: typeof AppMissionsRoute
   AppSavedRoute: typeof AppSavedRoute
   AppTeamRoute: typeof AppTeamRoute
   AppDiscoveriesIdRoute: typeof AppDiscoveriesIdRoute
   AppDiscoveriesNewRoute: typeof AppDiscoveriesNewRoute
   AppGroupsNewRoute: typeof AppGroupsNewRoute
+  AppMissionsNewRoute: typeof AppMissionsNewRoute
   AppPurchasesIdRoute: typeof AppPurchasesIdRoute
   AppSettingsDeleteRoute: typeof AppSettingsDeleteRoute
   AppDiscoveriesIndexRoute: typeof AppDiscoveriesIndexRoute
+  AppFormsIndexRoute: typeof AppFormsIndexRoute
   AppGroupsIndexRoute: typeof AppGroupsIndexRoute
+  AppMissionsIndexRoute: typeof AppMissionsIndexRoute
   AppPurchasesIndexRoute: typeof AppPurchasesIndexRoute
   AppSettingsIndexRoute: typeof AppSettingsIndexRoute
+  AppFormsIdEditRoute: typeof AppFormsIdEditRoute
+  AppFormsIdManageRoute: typeof AppFormsIdManageRoute
+  AppFormsIdPublishRoute: typeof AppFormsIdPublishRoute
+  AppMissionsIdEditRoute: typeof AppMissionsIdEditRoute
+  AppMissionsAIdRoute: typeof AppMissionsAIdRoute
+  AppFormsIdIndexRoute: typeof AppFormsIdIndexRoute
+  AppMissionsIdIndexRoute: typeof AppMissionsIdIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppAssistantRoute: AppAssistantRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppIdentityRoute: AppIdentityRoute,
-  AppMissionsRoute: AppMissionsRoute,
   AppSavedRoute: AppSavedRoute,
   AppTeamRoute: AppTeamRoute,
   AppDiscoveriesIdRoute: AppDiscoveriesIdRoute,
   AppDiscoveriesNewRoute: AppDiscoveriesNewRoute,
   AppGroupsNewRoute: AppGroupsNewRoute,
+  AppMissionsNewRoute: AppMissionsNewRoute,
   AppPurchasesIdRoute: AppPurchasesIdRoute,
   AppSettingsDeleteRoute: AppSettingsDeleteRoute,
   AppDiscoveriesIndexRoute: AppDiscoveriesIndexRoute,
+  AppFormsIndexRoute: AppFormsIndexRoute,
   AppGroupsIndexRoute: AppGroupsIndexRoute,
+  AppMissionsIndexRoute: AppMissionsIndexRoute,
   AppPurchasesIndexRoute: AppPurchasesIndexRoute,
   AppSettingsIndexRoute: AppSettingsIndexRoute,
+  AppFormsIdEditRoute: AppFormsIdEditRoute,
+  AppFormsIdManageRoute: AppFormsIdManageRoute,
+  AppFormsIdPublishRoute: AppFormsIdPublishRoute,
+  AppMissionsIdEditRoute: AppMissionsIdEditRoute,
+  AppMissionsAIdRoute: AppMissionsAIdRoute,
+  AppFormsIdIndexRoute: AppFormsIdIndexRoute,
+  AppMissionsIdIndexRoute: AppMissionsIdIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
@@ -807,6 +1015,7 @@ const AuthRouteWithChildren = AuthRoute._addFileChildren(AuthRouteChildren)
 
 interface SiteRouteChildren {
   SitePrivacyRoute: typeof SitePrivacyRoute
+  SiteResultsRoute: typeof SiteResultsRoute
   SiteSearchRoute: typeof SiteSearchRoute
   SiteTermsRoute: typeof SiteTermsRoute
   SiteIndexRoute: typeof SiteIndexRoute
@@ -822,6 +1031,7 @@ interface SiteRouteChildren {
 
 const SiteRouteChildren: SiteRouteChildren = {
   SitePrivacyRoute: SitePrivacyRoute,
+  SiteResultsRoute: SiteResultsRoute,
   SiteSearchRoute: SiteSearchRoute,
   SiteTermsRoute: SiteTermsRoute,
   SiteIndexRoute: SiteIndexRoute,

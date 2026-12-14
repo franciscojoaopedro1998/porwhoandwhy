@@ -16,9 +16,9 @@ import type { CaptureInput, Discovery, Member, Mission } from "./types";
  * Trocar de fonte é só aqui; os ecrãs usam os hooks de `queries.ts`.
  */
 export const DEMO_MODE = import.meta.env.VITE_DEMO_MODE !== "false";
-const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
+export const API_URL = import.meta.env.VITE_API_URL ?? "http://localhost:3000";
 // Autenticação temporária (ADR 0006): até ao Better Auth, o membro de desenvolvimento vai no cabeçalho.
-const DEV_MEMBER_ID = import.meta.env.VITE_DEV_MEMBER_ID ?? "";
+export const DEV_MEMBER_ID = import.meta.env.VITE_DEV_MEMBER_ID ?? "";
 
 const wait = (ms = 220) => new Promise((resolve) => setTimeout(resolve, ms));
 

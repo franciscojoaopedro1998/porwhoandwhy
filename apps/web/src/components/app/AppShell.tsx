@@ -1,9 +1,8 @@
 import { Link, Outlet, useNavigate, useRouterState } from "@tanstack/react-router";
 import {
   ArrowUpRight,
-  Bookmark,
   Building2,
-  Compass,
+  ClipboardList,
   FileStack,
   IdCard,
   LayoutDashboard,
@@ -11,9 +10,7 @@ import {
   Plus,
   Settings,
   ShoppingBag,
-  Sparkles,
   Target,
-  Users,
 } from "lucide-react";
 import { motion } from "motion/react";
 import { type ComponentType, useEffect } from "react";
@@ -45,30 +42,29 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 type NavItem = {
   to:
     | "/dashboard"
-    | "/"
     | "/missions"
+    | "/forms"
     | "/discoveries"
-    | "/groups"
     | "/purchases"
-    | "/saved"
     | "/team"
-    | "/assistant"
     | "/identity"
     | "/settings";
   label: () => string;
   icon: ComponentType<{ className?: string }>;
 };
 
+/**
+ * Navegação de membro (ADR 0012): Missões e Fichas primeiro, depois Formulários pagos (ADR 0013).
+ * Feed social, grupos, guardados e assistente de IA estão congelados: as rotas existem (demonstração),
+ * mas saem da navegação.
+ */
 const NAV: NavItem[] = [
   { to: "/dashboard", label: m.nav_overview, icon: LayoutDashboard },
-  { to: "/", label: m.nav_feed, icon: Compass },
   { to: "/missions", label: m.nav_missions, icon: Target },
   { to: "/discoveries", label: m.nav_my_discoveries, icon: FileStack },
-  { to: "/groups", label: m.nav_groups, icon: Users },
-  { to: "/saved", label: m.nav_saved, icon: Bookmark },
+  { to: "/forms", label: m.nav_forms, icon: ClipboardList },
   { to: "/purchases", label: m.nav_purchases, icon: ShoppingBag },
   { to: "/team", label: m.nav_team, icon: Building2 },
-  { to: "/assistant", label: m.nav_assistant, icon: Sparkles },
   { to: "/identity", label: m.nav_identity, icon: IdCard },
   { to: "/settings", label: m.nav_settings, icon: Settings },
 ];
@@ -79,14 +75,11 @@ const SECTION_LABELS: { path: string; label: () => string; exact?: boolean }[] =
   { path: "/discoveries", label: m.nav_my_discoveries },
   { path: "/dashboard", label: m.nav_overview },
   { path: "/missions", label: m.nav_missions },
-  { path: "/groups", label: m.nav_groups },
-  { path: "/saved", label: m.nav_saved },
+  { path: "/forms", label: m.nav_forms },
   { path: "/purchases", label: m.nav_purchases },
   { path: "/team", label: m.nav_team },
-  { path: "/assistant", label: m.nav_assistant },
   { path: "/identity", label: m.nav_identity },
   { path: "/settings", label: m.nav_settings },
-  { path: "/", label: m.nav_feed, exact: true },
 ];
 
 function sectionLabel(pathname: string) {
@@ -110,7 +103,7 @@ function Sidebar() {
   const session = useSession();
   return (
     <aside className="sticky top-0 hidden h-screen flex-col border-r bg-sidebar px-4 py-5 lg:flex">
-      <Link to="/" className="px-2">
+      <Link to="/dashboard" className="px-2">
         <Logo className="text-[15px]" />
         <p className="mt-0.5 font-mono text-[9px] uppercase tracking-[0.22em] text-muted-foreground">
           {m.brand_category()}
@@ -129,7 +122,7 @@ function Sidebar() {
       <nav className="mt-2 flex flex-col gap-0.5">
         {NAV.filter((item) => item.to !== "/team" || session?.accountType === "organization").map(
           ({ to, label, icon: Icon }) => (
-            <Link key={to} to={to} activeOptions={{ exact: to === "/" }} className="relative">
+            <Link key={to} to={to} className="relative">
               {({ isActive }) => (
                 <span
                   className={`relative flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition-colors ${
@@ -230,7 +223,7 @@ function Topbar() {
   return (
     <header className="sticky top-0 z-30 flex h-16 items-center justify-between gap-3 border-b bg-background/80 px-4 backdrop-blur-md sm:px-8">
       <div className="flex min-w-0 items-center gap-3">
-        <Link to="/" className="shrink-0 lg:hidden">
+        <Link to="/dashboard" className="shrink-0 lg:hidden">
           <Logo className="text-sm" />
         </Link>
         <div className="hidden min-w-0 items-center gap-2.5 lg:flex">
@@ -307,13 +300,13 @@ function Topbar() {
   );
 }
 
-/** Barra inferior no telemóvel: Feed · Painel · Registar (destaque) · Missões · Perfil. */
+/** Barra inferior no telemóvel: Painel · Missões · Registar (destaque) · Formulários · Perfil. */
 export function MobileTabBar() {
   const items = [
-    { to: "/" as const, label: m.nav_feed(), icon: Compass },
     { to: "/dashboard" as const, label: m.nav_dashboard(), icon: LayoutDashboard },
-    { to: "/discoveries/new" as const, label: m.nav_submit(), icon: Plus, primary: true },
     { to: "/missions" as const, label: m.nav_missions(), icon: Target },
+    { to: "/discoveries/new" as const, label: m.nav_submit(), icon: Plus, primary: true },
+    { to: "/forms" as const, label: m.nav_forms(), icon: ClipboardList },
     { to: "/identity" as const, label: m.nav_profile(), icon: IdCard },
   ];
   return (
@@ -323,7 +316,7 @@ export function MobileTabBar() {
           <li key={to} className="flex items-center justify-center">
             <Link
               to={to}
-              activeOptions={{ exact: true }}
+              activeOptions={{ exact: to === "/discoveries/new" }}
               className="flex flex-col items-center gap-1 text-[10px] text-muted-foreground data-[status=active]:text-foreground"
             >
               {primary ? (

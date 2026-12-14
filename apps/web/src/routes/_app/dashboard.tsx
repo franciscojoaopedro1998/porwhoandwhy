@@ -1,17 +1,18 @@
 import { colors } from "@pww/design-tokens";
 import type { DiscoveryStatus } from "@pww/shared";
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { ArrowRight, ArrowUpRight, Plus, Sparkles } from "lucide-react";
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { ArrowRight, Plus } from "lucide-react";
 import { animate, motion, useInView } from "motion/react";
 import { useEffect, useRef, useState } from "react";
 import { CompleteProfileCard } from "#/components/account/CompleteProfileCard";
 import { IdentityCard } from "#/components/app/IdentityCard";
-import { MissionCard } from "#/components/app/MissionCard";
 import { Kicker, Panel, Ref, StatusBadge } from "#/components/app/primitives";
+import { MissionTile } from "#/components/missions/MissionTile";
 import { Button } from "#/components/ui/button";
 import { Skeleton } from "#/components/ui/skeleton";
-import { useAppliedMissions } from "#/features/applied";
-import { useMe, useMissions, useMyDiscoveries } from "#/features/queries";
+import { useOrgMissions } from "#/features/org-missions";
+import { usePaidForms } from "#/features/paid-forms";
+import { useMe, useMyDiscoveries } from "#/features/queries";
 import type { Discovery } from "#/features/types";
 import { formatRelative } from "#/lib/format";
 import { statusLabel } from "#/lib/labels";
@@ -121,12 +122,16 @@ function Pipeline({ discoveries }: { discoveries: Discovery[] }) {
 
 function Overview() {
   const greeting = useGreeting();
-  const navigate = useNavigate();
   const { data: me } = useMe();
   const { data: mine, isLoading } = useMyDiscoveries();
-  const { data: missions = [] } = useMissions();
-  const { applied, apply } = useAppliedMissions();
-  const [question, setQuestion] = useState("");
+  const { missions, takenOf, myAssignmentFor } = useOrgMissions();
+  const { forms, myResponseTo } = usePaidForms();
+  const opportunities = missions
+    .filter((x) => x.owner !== "me" && x.status === "published")
+    .slice(0, 2);
+  const openForms = forms.filter(
+    (f) => f.owner === "other" && f.status === "published" && !myResponseTo(f.id),
+  ).length;
 
   const all = mine ?? [];
   const count = (...statuses: DiscoveryStatus[]) =>
@@ -265,41 +270,44 @@ function Overview() {
             </Link>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            {missions.slice(0, 2).map((mission) => (
-              <MissionCard
+            {opportunities.map((mission) => (
+              <MissionTile
                 key={mission.id}
                 mission={mission}
-                compact
-                applied={applied.includes(mission.id)}
-                onApply={apply}
+                taken={takenOf(mission)}
+                accepted={Boolean(myAssignmentFor(mission.id))}
               />
             ))}
           </div>
         </section>
 
-        <Panel title={m.overview_ai_title()} className="flex flex-col lg:col-span-2">
-          <form
-            className="flex flex-1 flex-col"
-            onSubmit={(event) => {
-              event.preventDefault();
-              void navigate({ to: "/assistant", search: { q: question.trim() || undefined } });
-            }}
-          >
-            <div className="flex flex-1 flex-col rounded-xl border bg-background p-4 focus-within:border-teal">
-              <Sparkles className="size-5 text-teal-ink" />
-              <textarea
-                value={question}
-                onChange={(e) => setQuestion(e.target.value)}
-                placeholder={m.overview_ai_placeholder()}
-                rows={4}
-                className="mt-3 flex-1 resize-none bg-transparent text-sm outline-none placeholder:text-muted-foreground"
-              />
-              <Button type="submit" size="sm" className="mt-3 self-end rounded-full">
-                {m.ai_send()} <ArrowUpRight />
-              </Button>
-            </div>
-          </form>
-          <p className="mt-3 text-xs text-muted-foreground">{m.ai_rule()}</p>
+        <Panel title={m.forms_title()} className="flex flex-col lg:col-span-2">
+          <p className="text-sm text-muted-foreground">{m.ff_rule()}</p>
+          <div className="mt-4 flex flex-1 flex-col gap-2">
+            <Link
+              to="/forms"
+              className="flex items-center justify-between rounded-xl border p-4 transition-colors hover:border-teal"
+            >
+              <span>
+                <span className="block text-sm font-medium">{m.forms_tab_available()}</span>
+                <span className="text-xs text-muted-foreground">
+                  {m.forms_count_open({ n: openForms })}
+                </span>
+              </span>
+              <ArrowRight className="size-4" />
+            </Link>
+            <Link
+              to="/forms/$id/edit"
+              params={{ id: "new" }}
+              className="flex items-center justify-between rounded-xl bg-obsidian p-4 text-white"
+            >
+              <span>
+                <span className="block text-sm font-medium">{m.forms_new()}</span>
+                <span className="text-xs text-white/60">{m.forms_new_hint()}</span>
+              </span>
+              <Plus className="size-4 text-teal" />
+            </Link>
+          </div>
         </Panel>
       </div>
     </div>
