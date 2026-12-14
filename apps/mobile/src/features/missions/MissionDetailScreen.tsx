@@ -1,16 +1,30 @@
+import { palette } from "@pww/design-tokens";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { ArrowLeft, CalendarClock, Check, MapPin, Users, Wifi } from "lucide-react-native";
+import { Check } from "lucide-react-native";
 import { StyleSheet, View } from "react-native";
-import { Radius, Spacing } from "@/constants/theme";
+import { Fonts, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatAOA, formatDate } from "@/lib/format";
 import { categoryLabel } from "@/lib/labels";
-import { Badge, Button, Card, Divider, IconButton, Kicker, ProgressBar, Screen, Txt } from "@/ui";
+import { Button, Screen, Txt } from "@/ui";
+import { BrandMark } from "@/ui/brand-mark";
+import {
+  ActionDock,
+  DetailBar,
+  DOCK_SPACE,
+  Ledger,
+  Numbered,
+  Overline,
+  SectionRule,
+  Stamp,
+  ThreadMark,
+} from "@/ui/dossier";
 
 import { useAppliedMissions } from "./applied";
 import { findMission } from "./data";
 
+/** Detalhe de uma missão como ordem de serviço: valor, prazo, vagas, requisitos e evidências. */
 export function MissionDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -23,166 +37,132 @@ export function MissionDetailScreen() {
   if (!mission) {
     return (
       <Screen bottom="stack">
-        <View style={styles.topBar}>
-          <IconButton icon={ArrowLeft} label={t("action_back")} onPress={() => router.back()} />
-        </View>
-        <Card>
+        <DetailBar onBack={() => router.back()} backLabel={t("action_back")} />
+        <View style={styles.missing}>
+          <BrandMark size={56} />
           <Txt variant="bodyStrong">{t("mission_not_found")}</Txt>
-        </Card>
+        </View>
       </Screen>
     );
   }
 
   const isApplied = applied.includes(mission.id);
-  const fill = Math.round((mission.slots.taken / mission.slots.total) * 100);
+  const mode = mission.fieldwork ? t("mission_field") : t("mission_remote");
 
   return (
-    <Screen bottom="stack">
-      <View style={styles.topBar}>
-        <IconButton icon={ArrowLeft} label={t("action_back")} onPress={() => router.back()} />
-      </View>
+    <View style={styles.flex}>
+      <Screen bottom="stack" contentStyle={{ paddingBottom: DOCK_SPACE + Spacing.five }}>
+        <DetailBar
+          onBack={() => router.back()}
+          backLabel={t("action_back")}
+          reference={mission.ref}
+        />
 
-      <View style={styles.heading}>
-        <Kicker>{t("missions_kicker")}</Kicker>
-        <Txt variant="title">{mission.title}</Txt>
-        <Txt variant="body" color={theme.textSecondary}>
-          {t("mission_by", { org: mission.organization })}
-        </Txt>
-        <View style={styles.badgeRow}>
-          <Badge
-            label={mission.fieldwork ? t("mission_field") : t("mission_remote")}
-            tone="teal"
-            dot
-          />
-          <Badge label={categoryLabel(t, mission.category)} />
-          <Txt variant="mono" color={theme.muted}>
-            {mission.ref}
-          </Txt>
+        <View style={styles.heading}>
+          <Overline>{`${mode} · ${mission.region}`}</Overline>
+          <Txt style={[styles.title, { color: theme.text }]}>{mission.title}</Txt>
+          <View style={styles.byRow}>
+            <ThreadMark width={28} />
+            <Txt variant="small" color={theme.textSecondary} style={styles.flex}>
+              {t("mission_by", { org: mission.organization })}
+            </Txt>
+          </View>
         </View>
-      </View>
 
-      <Card>
-        <Txt variant="body" color={theme.textSecondary}>
+        <View style={[styles.budget, { borderColor: theme.text }]}>
+          <Overline>{t("mission_budget")}</Overline>
+          <Txt style={[styles.budgetValue, { color: theme.text }]}>
+            {formatAOA(mission.budget, locale)}
+          </Txt>
+          <View style={styles.ticks} accessibilityLabel={t("mission_slots")}>
+            {Array.from({ length: mission.slots.total }, (_, i) => i).map((slot) => (
+              <View
+                key={`${mission.id}-slot-${slot + 1}`}
+                style={[
+                  styles.tick,
+                  {
+                    backgroundColor: slot < mission.slots.taken ? theme.text : "transparent",
+                    borderColor: theme.text,
+                  },
+                ]}
+              />
+            ))}
+          </View>
+        </View>
+
+        <Ledger
+          cells={[
+            { value: formatDate(mission.deadline, locale), label: t("mission_deadline") },
+            {
+              value: t("mission_slots_value", {
+                taken: mission.slots.taken,
+                total: mission.slots.total,
+              }),
+              label: t("mission_slots"),
+            },
+            { value: categoryLabel(t, mission.category), label: t("field_category") },
+          ]}
+        />
+
+        <Txt variant="body" color={theme.textSecondary} style={styles.summary}>
           {mission.summary}
         </Txt>
-        <Divider />
-        <View style={styles.stats}>
-          <Stat
-            label={t("mission_budget")}
-            value={formatAOA(mission.budget, locale)}
-            icon={Check}
-          />
-          <Stat
-            label={t("mission_deadline")}
-            value={formatDate(mission.deadline, locale)}
-            icon={CalendarClock}
-          />
-          <Stat
-            label={t("mission_slots")}
-            value={t("mission_slots_value", {
-              taken: mission.slots.taken,
-              total: mission.slots.total,
-            })}
-            icon={Users}
-          />
-        </View>
-        <ProgressBar value={fill} />
-      </Card>
 
-      <View style={styles.metaRow}>
-        <MapPin size={14} color={theme.muted} />
-        <Txt variant="small" color={theme.textSecondary}>
-          {mission.region}
-        </Txt>
-        <View style={[styles.dot, { backgroundColor: theme.border }]} />
-        {mission.fieldwork ? (
-          <MapPin size={14} color={theme.muted} />
+        <View style={styles.section}>
+          <SectionRule index={1} title={t("mission_requirements")} />
+          <Numbered items={mission.requirements} />
+        </View>
+
+        <View style={styles.section}>
+          <SectionRule index={2} title={t("mission_evidence")} />
+          <Numbered items={mission.evidence} />
+        </View>
+
+        {isApplied ? (
+          <View style={styles.appliedNote}>
+            <Txt variant="small" color={theme.textSecondary}>
+              {t("mission_applied_hint")}
+            </Txt>
+          </View>
+        ) : null}
+      </Screen>
+
+      <ActionDock>
+        <View style={styles.flex}>
+          <Overline>{t("mission_budget")}</Overline>
+          <Txt variant="bodyStrong">{formatAOA(mission.budget, locale)}</Txt>
+        </View>
+        {isApplied ? (
+          <Stamp label={t("mission_applied")} tone="teal" solid tilt={-3} />
         ) : (
-          <Wifi size={14} color={theme.muted} />
+          <Button label={t("mission_apply")} icon={Check} onPress={() => apply(mission.id)} />
         )}
-        <Txt variant="small" color={theme.textSecondary}>
-          {mission.fieldwork ? t("mission_field") : t("mission_remote")}
-        </Txt>
-      </View>
-
-      <View style={styles.section}>
-        <Txt variant="heading">{t("mission_requirements")}</Txt>
-        <View style={styles.bullets}>
-          {mission.requirements.map((requirement) => (
-            <View key={requirement} style={styles.bulletRow}>
-              <Check size={14} color={theme.accentInk} style={styles.bulletIcon} />
-              <Txt variant="small" color={theme.textSecondary} style={styles.bulletText}>
-                {requirement}
-              </Txt>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.section}>
-        <Txt variant="heading">{t("mission_evidence")}</Txt>
-        <View style={styles.bullets}>
-          {mission.evidence.map((item) => (
-            <View key={item} style={styles.bulletRow}>
-              <View style={[styles.bullet, { backgroundColor: theme.text }]} />
-              <Txt variant="small" color={theme.textSecondary} style={styles.bulletText}>
-                {item}
-              </Txt>
-            </View>
-          ))}
-        </View>
-      </View>
-
-      {isApplied ? (
-        <Card variant="accent">
-          <Txt variant="bodyStrong" color={theme.accentInk}>
-            {t("mission_applied")}
-          </Txt>
-          <Txt variant="small" color={theme.textSecondary}>
-            {t("mission_applied_hint")}
-          </Txt>
-          <Button label={t("mission_applied")} variant="secondary" icon={Check} disabled full />
-        </Card>
-      ) : (
-        <Button label={t("mission_apply")} full onPress={() => apply(mission.id)} />
-      )}
-    </Screen>
-  );
-}
-
-function Stat({ label, value, icon: Icon }: { label: string; value: string; icon: typeof Check }) {
-  const theme = useTheme();
-  return (
-    <View style={styles.stat}>
-      <Txt variant="caption" color={theme.muted}>
-        {label}
-      </Txt>
-      <View style={styles.statValue}>
-        <Icon size={13} color={theme.textSecondary} />
-        <Txt variant="smallStrong">{value}</Txt>
-      </View>
+      </ActionDock>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: "row", alignItems: "center" },
+  flex: { flex: 1 },
+  missing: { alignItems: "center", gap: Spacing.three, paddingVertical: Spacing.six },
   heading: { gap: Spacing.two },
-  badgeRow: { flexDirection: "row", alignItems: "center", flexWrap: "wrap", gap: Spacing.two },
-  stats: { flexDirection: "row", gap: Spacing.two },
-  stat: { flex: 1, gap: 3 },
-  statValue: { flexDirection: "row", alignItems: "center", gap: 4 },
-  metaRow: { flexDirection: "row", alignItems: "center", gap: 6, flexWrap: "wrap" },
-  dot: { width: 3, height: 3, borderRadius: 2, marginHorizontal: 2 },
-  section: { gap: Spacing.two },
-  bullets: { gap: Spacing.two },
-  bulletRow: { flexDirection: "row", alignItems: "flex-start", gap: Spacing.two },
-  bulletIcon: { marginTop: 2 },
-  bullet: { width: 5, height: 5, borderRadius: 3, marginTop: 7 },
-  bulletText: { flex: 1 },
-  sheet: {
+  title: { fontFamily: Fonts.heading, fontSize: 30, lineHeight: 35, letterSpacing: -0.8 },
+  byRow: { flexDirection: "row", alignItems: "center", gap: Spacing.two },
+  budget: {
+    borderWidth: 1.5,
+    borderRadius: 8,
+    padding: Spacing.four,
     gap: Spacing.two,
-    padding: Spacing.three,
-    borderRadius: Radius.lg,
+  },
+  budgetValue: { fontFamily: Fonts.heading, fontSize: 36, letterSpacing: -1.2 },
+  ticks: { flexDirection: "row", flexWrap: "wrap", gap: 4, marginTop: Spacing.one },
+  tick: { width: 10, height: 18, borderWidth: 1.5, borderRadius: 2 },
+  summary: { lineHeight: 24 },
+  section: { gap: Spacing.one },
+  appliedNote: {
+    borderLeftWidth: 3,
+    borderLeftColor: palette.teal,
+    paddingLeft: Spacing.three,
+    paddingVertical: Spacing.one,
   },
 });

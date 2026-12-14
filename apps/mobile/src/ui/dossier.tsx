@@ -6,17 +6,18 @@ import {
   palette,
   threadPath,
 } from "@pww/design-tokens";
-import { ArrowUpRight, ChevronRight } from "lucide-react-native";
+import { ArrowLeft, ArrowUpRight, ChevronRight } from "lucide-react-native";
 import type { ReactNode } from "react";
 import { Pressable, ScrollView, StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, useSharedValue, withSpring } from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { Fonts, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 
 import { BrandMark } from "./brand-mark";
-import { type IconComponent, Txt } from "./index";
+import { IconButton, type IconComponent, Txt } from "./index";
 
 /**
  * Linguagem "dossiê de terreno" (ADR 0012): a app é um caderno de verificação, não uma rede social.
@@ -25,6 +26,88 @@ import { type IconComponent, Txt } from "./index";
  */
 
 const PRESS_SPRING = { damping: 18, stiffness: 260 } as const;
+
+/** Espaço a reservar no fim do scroll quando há um ActionDock. */
+export const DOCK_SPACE = 96;
+
+/** Barra dos ecrãs de detalhe: voltar à esquerda, referência em mono e acção opcional à direita. */
+export function DetailBar({
+  onBack,
+  backLabel,
+  reference,
+  right,
+}: {
+  onBack: () => void;
+  backLabel: string;
+  reference?: string;
+  right?: ReactNode;
+}) {
+  const theme = useTheme();
+  return (
+    <View style={styles.detailBar}>
+      <IconButton icon={ArrowLeft} label={backLabel} onPress={onBack} />
+      {reference ? (
+        <Txt variant="mono" color={theme.muted} style={styles.detailRef} numberOfLines={1}>
+          {reference}
+        </Txt>
+      ) : (
+        <View style={styles.flexOne} />
+      )}
+      {right ?? <View style={styles.detailSlot} />}
+    </View>
+  );
+}
+
+/** Lista numerada 01, 02… com régua fina entre itens. */
+export function Numbered({ items }: { items: readonly string[] }) {
+  const theme = useTheme();
+  return (
+    <View>
+      {items.map((item, position) => (
+        <View
+          key={item}
+          style={[
+            styles.numberedRow,
+            position > 0 && {
+              borderTopColor: theme.border,
+              borderTopWidth: StyleSheet.hairlineWidth,
+            },
+          ]}
+        >
+          <Txt variant="mono" color={palette.teal} style={styles.numberedIndex}>
+            {String(position + 1).padStart(2, "0")}
+          </Txt>
+          <Txt variant="body" color={theme.textSecondary} style={styles.flexOne}>
+            {item}
+          </Txt>
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/**
+ * Doca fixa no fundo do ecrã, na zona do polegar: a acção principal de um detalhe.
+ * O ecrã por baixo deve reservar DOCK_SPACE no fim do scroll.
+ */
+export function ActionDock({ children }: { children: ReactNode }) {
+  const theme = useTheme();
+  const insets = useSafeAreaInsets();
+  return (
+    <View
+      style={[
+        styles.dock,
+        {
+          paddingBottom: insets.bottom + Spacing.two,
+          backgroundColor: theme.background,
+          borderTopColor: theme.border,
+        },
+      ]}
+    >
+      {children}
+    </View>
+  );
+}
 
 /** Rótulo pequeno em mono, maiúsculas e espaçado: referências, categorias, contadores. */
 export function Overline({
@@ -429,6 +512,24 @@ const styles = StyleSheet.create({
   flex: { flex: 1 },
   pressed: { opacity: 0.6 },
   overline: { fontSize: 10, letterSpacing: 1.3, textTransform: "uppercase" },
+  flexOne: { flex: 1 },
+  detailBar: { flexDirection: "row", alignItems: "center", gap: Spacing.two, minHeight: 44 },
+  detailRef: { flex: 1, textAlign: "center", fontSize: 11, letterSpacing: 1 },
+  detailSlot: { width: 44 },
+  numberedRow: { flexDirection: "row", gap: Spacing.three, paddingVertical: Spacing.three },
+  numberedIndex: { fontSize: 12, marginTop: 3, width: 20 },
+  dock: {
+    position: "absolute",
+    left: 0,
+    right: 0,
+    bottom: 0,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.three,
+    borderTopWidth: StyleSheet.hairlineWidth,
+  },
   masthead: {
     flexDirection: "row",
     alignItems: "flex-end",

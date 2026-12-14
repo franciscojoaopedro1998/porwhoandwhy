@@ -31,6 +31,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import Svg, { Circle, Path } from "react-native-svg";
 
 import { Fonts, TabBarFloat, TabBarHeight } from "@/constants/theme";
+import { DrawerEdge } from "@/features/drawer";
 import { useI18n } from "@/i18n";
 
 /**
@@ -171,6 +172,7 @@ export default function TabsLayout() {
     <IndicatorContext.Provider value={indicator}>
       <Tabs style={styles.root}>
         <TabSlot />
+        <DrawerEdge />
         <TabList asChild>
           <View
             style={StyleSheet.flatten([

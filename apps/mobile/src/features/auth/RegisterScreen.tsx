@@ -1,11 +1,12 @@
 import { useRouter } from "expo-router";
-import { ArrowRight, Building2, ChevronRight, UserRound } from "lucide-react-native";
+import { ArrowRight, ChevronRight } from "lucide-react-native";
 import { useRef, useState } from "react";
 import { Linking, Pressable, type ScrollViewInstance, StyleSheet, View } from "react-native";
-import { Radius, Spacing } from "@/constants/theme";
+import { Fonts, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
-import { Badge, Button, Card, Field, Input, Txt } from "@/ui";
+import { Button, Field, Input, Txt } from "@/ui";
+import { Overline } from "@/ui/dossier";
 
 import { AuthError, AuthLinkRow, AuthShell } from "./components/AuthShell";
 import { PasswordInput } from "./components/PasswordInput";
@@ -73,6 +74,7 @@ export function RegisterScreen() {
         title={t("auth_signup_title")}
         subtitle={t("auth_signup_subtitle")}
         onBack={back}
+        social={<SocialSignIn />}
         footer={
           <AuthLinkRow
             prompt={t("auth_have_account")}
@@ -81,51 +83,19 @@ export function RegisterScreen() {
           />
         }
       >
-        <View style={styles.fastRow}>
-          <Badge label={t("auth_signup_fast")} tone="teal" dot />
-        </View>
-
-        <Pressable
+        <Overline>{t("auth_signup_fast")}</Overline>
+        <TypeChoice
+          letter="A"
+          title={t("auth_person")}
+          hint={t("auth_person_hint")}
           onPress={() => choose("person")}
-          accessibilityRole="button"
-          accessibilityLabel={t("auth_person")}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
-          <Card style={styles.typeCard}>
-            <View style={styles.typeTop}>
-              <View style={[styles.typeIcon, { backgroundColor: theme.accent }]}>
-                <UserRound size={21} color={theme.ink} />
-              </View>
-              <ChevronRight size={18} color={theme.muted} />
-            </View>
-            <Txt variant="cardTitle">{t("auth_person")}</Txt>
-            <Txt variant="small" color={theme.textSecondary}>
-              {t("auth_person_hint")}
-            </Txt>
-          </Card>
-        </Pressable>
-
-        <Pressable
+        />
+        <TypeChoice
+          letter="B"
+          title={t("auth_organization")}
+          hint={t("auth_organization_hint")}
           onPress={() => choose("organization")}
-          accessibilityRole="button"
-          accessibilityLabel={t("auth_organization")}
-          style={({ pressed }) => pressed && styles.pressed}
-        >
-          <Card style={styles.typeCard}>
-            <View style={styles.typeTop}>
-              <View style={[styles.typeIcon, { backgroundColor: theme.ink }]}>
-                <Building2 size={21} color={theme.inkForeground} />
-              </View>
-              <ChevronRight size={18} color={theme.muted} />
-            </View>
-            <Txt variant="cardTitle">{t("auth_organization")}</Txt>
-            <Txt variant="small" color={theme.textSecondary}>
-              {t("auth_organization_hint")}
-            </Txt>
-          </Card>
-        </Pressable>
-
-        <SocialSignIn />
+        />
       </AuthShell>
     );
   }
@@ -253,21 +223,55 @@ export function RegisterScreen() {
   );
 }
 
+/** Escolha do tipo de conta: ficha tipográfica com letra, como no registo de campo. */
+function TypeChoice({
+  letter,
+  title,
+  hint,
+  onPress,
+}: {
+  letter: string;
+  title: string;
+  hint: string;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      onPress={onPress}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      style={({ pressed }) => [
+        styles.typeCard,
+        { borderColor: theme.text, backgroundColor: theme.card },
+        pressed && styles.pressed,
+      ]}
+    >
+      <Txt style={[styles.typeLetter, { color: theme.text }]}>{letter}</Txt>
+      <View style={styles.typeBody}>
+        <Txt variant="cardTitle">{title}</Txt>
+        <Txt variant="small" color={theme.textSecondary}>
+          {hint}
+        </Txt>
+      </View>
+      <ChevronRight size={18} color={theme.text} />
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  fastRow: {
+  typeCard: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.two,
+    gap: Spacing.three,
+    minHeight: 84,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: Spacing.three,
+    borderWidth: 1.5,
+    borderRadius: 8,
   },
-  typeCard: { gap: Spacing.two, padding: Spacing.four },
-  typeTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  typeIcon: {
-    width: 44,
-    height: 44,
-    borderRadius: Radius.md,
-    alignItems: "center",
-    justifyContent: "center",
-  },
+  typeLetter: { fontFamily: Fonts.heading, fontSize: 32, width: 30, letterSpacing: -1 },
+  typeBody: { flex: 1, gap: 2 },
   pressed: { opacity: 0.75 },
   progressRow: { flexDirection: "row", alignItems: "center", gap: 6 },
   progressBar: { flex: 1, height: 4, borderRadius: 2 },

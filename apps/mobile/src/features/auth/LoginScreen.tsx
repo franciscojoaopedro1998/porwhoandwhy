@@ -7,7 +7,7 @@ import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { Button, Field, Input, Txt } from "@/ui";
 
-import { AuthDivider, AuthError, AuthLinkRow, AuthShell } from "./components/AuthShell";
+import { AuthError, AuthLinkRow, AuthShell } from "./components/AuthShell";
 import { PasswordInput } from "./components/PasswordInput";
 import { SocialSignIn } from "./components/SocialSignIn";
 import { DEMO_ACCOUNT, nameFromEmail, useAuth } from "./session";
@@ -42,6 +42,7 @@ export function LoginScreen() {
       kicker={t("auth_kicker")}
       title={t("auth_login_title")}
       subtitle={t("auth_login_subtitle")}
+      social={<SocialSignIn />}
       footer={
         <>
           <AuthLinkRow
@@ -55,9 +56,6 @@ export function LoginScreen() {
         </>
       }
     >
-      <SocialSignIn />
-      <AuthDivider label={t("auth_or_email")} />
-
       <View style={styles.form}>
         <Field
           label={t("auth_email_label")}

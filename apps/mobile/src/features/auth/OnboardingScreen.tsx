@@ -1,37 +1,34 @@
 import { useRouter } from "expo-router";
-import { ArrowRight, Compass, type LucideIcon, Target, Zap } from "lucide-react-native";
+import { ArrowRight } from "lucide-react-native";
 import { useState } from "react";
 import { Pressable, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Radius, ScreenGutter, Spacing } from "@/constants/theme";
+import { Fonts, ScreenGutter, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { type MessageKey, useI18n } from "@/i18n";
 import { Button, Txt } from "@/ui";
 import { BrandLockup } from "@/ui/brand-mark";
+import { ThreadMark } from "@/ui/dossier";
 
 import { useAuth } from "./session";
 
 const SLIDE_KEYS = [
   {
-    icon: Compass,
     kicker: "onboarding_1_kicker",
     title: "onboarding_1_title",
     body: "onboarding_1_body",
   },
   {
-    icon: Zap,
     kicker: "onboarding_2_kicker",
     title: "onboarding_2_title",
     body: "onboarding_2_body",
   },
   {
-    icon: Target,
     kicker: "onboarding_3_kicker",
     title: "onboarding_3_title",
     body: "onboarding_3_body",
   },
 ] as const satisfies ReadonlyArray<{
-  icon: LucideIcon;
   kicker: MessageKey;
   title: MessageKey;
   body: MessageKey;
@@ -47,7 +44,6 @@ export function OnboardingScreen() {
 
   const last = index === SLIDE_KEYS.length - 1;
   const slide = SLIDE_KEYS[index];
-  const Icon = slide.icon;
 
   const enter = (to: "login" | "register") => {
     router.replace(to === "register" ? "/(auth)/register" : "/(auth)/login");
@@ -66,7 +62,7 @@ export function OnboardingScreen() {
     <View style={[styles.root, { backgroundColor: theme.ink }]}>
       <SafeAreaView edges={["top", "bottom"]} style={styles.safe}>
         <View style={styles.header}>
-          <BrandLockup size={25} tone="inverted" category />
+          <BrandLockup size={25} tone="inverted" />
           <Pressable
             onPress={() => enter("login")}
             accessibilityRole="button"
@@ -80,12 +76,13 @@ export function OnboardingScreen() {
         </View>
 
         <View style={styles.body}>
-          <View style={[styles.iconWrap, { backgroundColor: theme.accent }]}>
-            <Icon size={30} color={theme.ink} strokeWidth={1.9} />
+          <Txt style={styles.number}>{String(index + 1).padStart(2, "0")}</Txt>
+          <View style={styles.kickerRow}>
+            <ThreadMark width={40} />
+            <Txt variant="mono" color={theme.accent} style={styles.kicker}>
+              {t(slide.kicker)}
+            </Txt>
           </View>
-          <Txt variant="kicker" color={theme.accent}>
-            {t(slide.kicker)}
-          </Txt>
           <Txt variant="display" color={theme.inkForeground} style={styles.title}>
             {t(slide.title)}
           </Txt>
@@ -145,19 +142,20 @@ const styles = StyleSheet.create({
   safe: { flex: 1, paddingHorizontal: ScreenGutter, paddingTop: Spacing.two },
   header: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   body: { flex: 1, justifyContent: "center", gap: Spacing.three },
-  iconWrap: {
-    width: 64,
-    height: 64,
-    borderRadius: Radius.lg,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: Spacing.two,
+  number: {
+    fontFamily: Fonts.heading,
+    fontSize: 96,
+    lineHeight: 96,
+    letterSpacing: -4,
+    color: "rgba(255,255,255,0.12)",
   },
+  kickerRow: { flexDirection: "row", alignItems: "center", gap: Spacing.three },
+  kicker: { fontSize: 11, letterSpacing: 1.4, textTransform: "uppercase" },
   title: { fontSize: 36, lineHeight: 42, maxWidth: "95%" },
   text: { fontSize: 16, lineHeight: 25, maxWidth: "92%" },
   footer: { gap: Spacing.three, paddingBottom: Spacing.three },
   progress: { flexDirection: "row", alignItems: "center", gap: 6 },
-  progressBar: { flex: 1, height: 4, borderRadius: 2 },
+  progressBar: { flex: 1, height: 3, borderRadius: 0 },
   loginLink: { alignItems: "center", paddingVertical: Spacing.two },
   pressed: { opacity: 0.7 },
 });

@@ -6,6 +6,7 @@ import { Pressable, StyleSheet, View } from "react-native";
 import Animated, { FadeInDown } from "react-native-reanimated";
 
 import { Spacing } from "@/constants/theme";
+import { MenuButton } from "@/features/drawer";
 import { useTheme } from "@/hooks/use-theme";
 import { type MessageKey, useI18n } from "@/i18n";
 import { formatShortDate } from "@/lib/format";
@@ -66,7 +67,7 @@ export function FieldHomeScreen() {
 
   return (
     <Screen>
-      <Masthead overline={t("fc_home_kicker")} title={t("fc_home_title")} />
+      <Masthead overline={t("fc_home_kicker")} title={t("fc_home_title")} right={<MenuButton />} />
 
       <BrandCallout
         overline={t("fc_new")}

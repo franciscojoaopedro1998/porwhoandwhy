@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, View } from "react-native";
 import Svg, { Path } from "react-native-svg";
 
-import { Radius, Spacing } from "@/constants/theme";
+import { Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { type MessageKey, useI18n } from "@/i18n";
 import { Txt } from "@/ui";
@@ -99,9 +99,6 @@ export function SocialSignIn() {
 
   return (
     <View style={styles.root}>
-      <Txt variant="kicker" color={theme.muted} style={styles.kicker}>
-        {t("auth_social_title")}
-      </Txt>
       <View style={styles.row}>
         {PROVIDERS.map(({ id, label }) => {
           const busy = pending === id;
@@ -144,13 +141,12 @@ export function SocialSignIn() {
 
 const styles = StyleSheet.create({
   root: { gap: Spacing.two },
-  kicker: { textAlign: "center" },
   row: { flexDirection: "row", gap: Spacing.two },
   button: {
     flex: 1,
     minHeight: 52,
-    borderRadius: Radius.pill,
-    borderWidth: 1,
+    borderRadius: 10,
+    borderWidth: 1.5,
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",

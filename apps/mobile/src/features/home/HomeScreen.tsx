@@ -7,6 +7,7 @@ import { Fonts, Spacing } from "@/constants/theme";
 import { useAuth } from "@/features/auth";
 import { draftAsDiscovery, useDrafts } from "@/features/capture";
 import { DEMO_DISCOVERIES, type Discovery, discoveriesByAuthor } from "@/features/discover";
+import { MenuButton } from "@/features/drawer";
 import { useAppliedMissions } from "@/features/missions";
 import { DEMO_MISSIONS } from "@/features/missions/data";
 import { DEMO_NOTIFICATIONS } from "@/features/notifications";
@@ -127,7 +128,7 @@ export function HomeScreen() {
   return (
     <Screen>
       <View style={styles.topBar}>
-        <BrandMark size={30} />
+        <MenuButton />
         <View style={styles.greeting}>
           <Overline>{t("app_member_area")}</Overline>
           <Txt variant="bodyStrong" numberOfLines={1}>

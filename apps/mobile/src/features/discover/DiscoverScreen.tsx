@@ -4,6 +4,7 @@ import { Search } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { Fonts, Spacing } from "@/constants/theme";
+import { MenuButton } from "@/features/drawer";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { categoryLabel } from "@/lib/labels";
@@ -45,6 +46,7 @@ export function DiscoverScreen() {
         overline={t("discover_kicker")}
         title={t("discover_title")}
         subtitle={t("discover_subtitle")}
+        right={<MenuButton />}
       />
 
       <View style={[styles.search, { borderBottomColor: theme.text }]}>

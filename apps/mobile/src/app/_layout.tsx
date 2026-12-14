@@ -10,10 +10,12 @@ import { Stack, useRouter, useSegments } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";
+import { GestureHandlerRootView } from "react-native-gesture-handler";
 
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/features/auth/session";
 import { DraftsProvider } from "@/features/capture";
+import { DrawerProvider } from "@/features/drawer";
 import { FieldCaptureProvider } from "@/features/field-capture";
 import { I18nProvider } from "@/i18n";
 
@@ -88,15 +90,19 @@ export default function RootLayout() {
   if (!fontsLoaded && !fontError) return null;
 
   return (
-    <I18nProvider>
-      <AuthProvider>
-        <DraftsProvider>
-          <FieldCaptureProvider>
-            <RootNavigator />
-            <AnimatedSplashOverlay />
-          </FieldCaptureProvider>
-        </DraftsProvider>
-      </AuthProvider>
-    </I18nProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <I18nProvider>
+        <AuthProvider>
+          <DraftsProvider>
+            <FieldCaptureProvider>
+              <DrawerProvider>
+                <RootNavigator />
+              </DrawerProvider>
+              <AnimatedSplashOverlay />
+            </FieldCaptureProvider>
+          </DraftsProvider>
+        </AuthProvider>
+      </I18nProvider>
+    </GestureHandlerRootView>
   );
 }

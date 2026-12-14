@@ -4,6 +4,7 @@ import { ShieldCheck } from "lucide-react-native";
 import { useMemo, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import { Spacing } from "@/constants/theme";
+import { MenuButton } from "@/features/drawer";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { Screen, Txt } from "@/ui";
@@ -35,6 +36,7 @@ export function MissionsScreen() {
         overline={t("missions_kicker")}
         title={t("missions_title")}
         subtitle={t("missions_subtitle")}
+        right={<MenuButton />}
       />
 
       <View style={styles.note}>

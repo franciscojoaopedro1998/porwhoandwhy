@@ -1,29 +1,39 @@
+import { palette } from "@pww/design-tokens";
 import type { EvidenceKind } from "@pww/shared";
 import { memberSlug } from "@pww/shared";
 import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import {
-  ArrowLeft,
-  CalendarClock,
   ChevronRight,
   FileText,
   Image as ImageIcon,
   Link2,
-  MapPin,
   Share2,
   StickyNote,
   Video,
   Volume2,
 } from "lucide-react-native";
-import { Fragment, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Pressable, Share, StyleSheet, View } from "react-native";
-import { Radius, Spacing } from "@/constants/theme";
+import { Fonts, Spacing } from "@/constants/theme";
 import { draftAsDiscovery, useDrafts } from "@/features/capture";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatDate } from "@/lib/format";
 import { categoryLabel, evidenceLabel, statusLabel } from "@/lib/labels";
-import { Badge, Button, Card, Divider, IconButton, Kicker, Screen, StatusBadge, Txt } from "@/ui";
+import { Button, IconButton, Screen, Txt } from "@/ui";
+import { BrandMark } from "@/ui/brand-mark";
+import {
+  BrandCover,
+  DetailBar,
+  Ledger,
+  Numbered,
+  Overline,
+  SectionRule,
+  Stamp,
+  Stub,
+  WhoWhy,
+} from "@/ui/dossier";
 import { findDiscovery } from "./data";
 
 const EVIDENCE_ICON = {
@@ -35,6 +45,7 @@ const EVIDENCE_ICON = {
   link: Link2,
 } satisfies Record<EvidenceKind, unknown>;
 
+/** Ficha de uma descoberta: capa (foto ou logo) com carimbo, provas, fontes, percurso e autor. */
 export function DiscoveryDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
@@ -48,12 +59,11 @@ export function DiscoveryDetailScreen() {
   if (!discovery) {
     return (
       <Screen bottom="stack">
-        <View style={styles.topBar}>
-          <IconButton icon={ArrowLeft} label={t("action_back")} onPress={() => router.back()} />
-        </View>
-        <Card>
+        <DetailBar onBack={() => router.back()} backLabel={t("action_back")} />
+        <View style={styles.missing}>
+          <BrandMark size={56} />
           <Txt variant="bodyStrong">{t("detail_not_found")}</Txt>
-        </Card>
+        </View>
       </Screen>
     );
   }
@@ -64,31 +74,63 @@ export function DiscoveryDetailScreen() {
     });
   };
 
+  const verified = discovery.status === "verified" || discovery.status === "buyer_confirmed";
+  const proof = discovery.evidence.length;
+  const place = discovery.location?.label.split(",")[0]?.trim();
+  let section = 0;
+  const next = () => {
+    section += 1;
+    return section;
+  };
+
+  const stamp = (
+    <View style={styles.stamp}>
+      <Stamp
+        label={statusLabel(t, discovery.status)}
+        tone={verified ? "teal" : "light"}
+        solid={verified}
+        tilt={-4}
+      />
+    </View>
+  );
+
   return (
     <Screen bottom="stack">
-      <View style={styles.topBar}>
-        <IconButton icon={ArrowLeft} label={t("action_back")} onPress={() => router.back()} />
-        <View style={styles.topActions}>
-          <IconButton icon={Share2} label={t("action_share")} onPress={share} />
+      <DetailBar
+        onBack={() => router.back()}
+        backLabel={t("action_back")}
+        reference={discovery.ref ?? undefined}
+        right={<IconButton icon={Share2} label={t("action_share")} onPress={share} />}
+      />
+
+      {draft?.photoUri ? (
+        <View style={styles.photoWrap}>
+          <Image source={{ uri: draft.photoUri }} style={styles.photo} contentFit="cover" />
+          {stamp}
         </View>
-      </View>
+      ) : (
+        <BrandCover height={210} caption={categoryLabel(t, discovery.category)}>
+          {stamp}
+        </BrandCover>
+      )}
 
       <View style={styles.heading}>
-        <Kicker>{t("detail_kicker")}</Kicker>
-        <Txt variant="title">{discovery.title}</Txt>
-        <View style={styles.badgeRow}>
-          <StatusBadge status={discovery.status} />
-          {discovery.ref ? (
-            <Txt variant="mono" color={theme.muted}>
-              {discovery.ref}
-            </Txt>
-          ) : null}
-        </View>
+        <Overline>{`${t("detail_kicker")} · ${categoryLabel(t, discovery.category)}`}</Overline>
+        <Txt style={[styles.title, { color: theme.text }]}>{discovery.title}</Txt>
+        <WhoWhy
+          who={[discovery.author.name.split(" ")[0], place].filter(Boolean).join(" · ")}
+          why={[
+            proof > 0 ? t(proof === 1 ? "feed_proof_one" : "feed_proof_many", { n: proof }) : null,
+            statusLabel(t, discovery.status),
+          ]
+            .filter(Boolean)
+            .join(" · ")}
+        />
       </View>
 
       {draft ? (
-        <Card variant="accent">
-          <Txt variant="smallStrong" color={theme.accentInk}>
+        <View style={styles.draftNote}>
+          <Txt variant="smallStrong" style={styles.flex}>
             {t("detail_draft_note")}
           </Txt>
           <Button
@@ -97,112 +139,111 @@ export function DiscoveryDetailScreen() {
             variant="secondary"
             onPress={() => router.push({ pathname: "/submit", params: { draft: draft.clientId } })}
           />
-        </Card>
+        </View>
       ) : null}
 
-      <View style={styles.metaCard}>
-        <MetaItem
-          icon={CalendarClock}
-          label={t("detail_observed", { date: formatDate(discovery.observedAt, locale) })}
-        />
-        {discovery.location ? <MetaItem icon={MapPin} label={discovery.location.label} /> : null}
-        <MetaItem icon={StickyNote} label={categoryLabel(t, discovery.category)} />
-      </View>
+      <Ledger
+        cells={[
+          { value: formatDate(discovery.observedAt, locale), label: t("detail_observed_short") },
+          { value: place ?? "—", label: t("detail_location") },
+          { value: proof, label: t("detail_evidence"), accent: proof > 0 },
+        ]}
+      />
 
-      <Section title={t("detail_summary")}>
-        <Txt variant="body" color={theme.textSecondary}>
+      <Block index={next()} title={t("detail_summary")}>
+        <Txt variant="body" color={theme.textSecondary} style={styles.prose}>
           {discovery.summary || t("detail_description_empty")}
         </Txt>
-      </Section>
-
-      <Divider />
-
-      <Section title={t("detail_description")}>
-        <Txt variant="body" color={theme.textSecondary}>
-          {discovery.description ?? t("detail_description_empty")}
-        </Txt>
-      </Section>
-
-      <Section title={t("detail_evidence")}>
-        {draft?.photoUri ? (
-          <Image source={{ uri: draft.photoUri }} style={styles.photo} contentFit="cover" />
+        {discovery.description ? (
+          <Txt variant="body" color={theme.textSecondary} style={styles.prose}>
+            {discovery.description}
+          </Txt>
         ) : null}
-        {discovery.evidence.length === 0 ? (
+      </Block>
+
+      <Block index={next()} title={t("detail_evidence")}>
+        {proof === 0 ? (
           <Txt variant="small" color={theme.muted}>
             {t("detail_evidence_empty")}
           </Txt>
         ) : (
-          <View style={styles.evidenceList}>
-            {discovery.evidence.map((item) => {
+          <View>
+            {discovery.evidence.map((item, position) => {
               const Icon = EVIDENCE_ICON[item.kind];
               return (
-                <View key={item.id} style={[styles.evidenceRow, { borderColor: theme.border }]}>
-                  <View style={[styles.evidenceIcon, { backgroundColor: theme.surface }]}>
-                    <Icon size={16} color={theme.textSecondary} />
-                  </View>
-                  <View style={styles.evidenceText}>
-                    <Txt variant="smallStrong" numberOfLines={1}>
-                      {item.kind === "photo" && draft?.photoUri ? t("evidence_photo") : item.name}
-                    </Txt>
-                    <Txt variant="caption" color={theme.muted}>
-                      {evidenceLabel(t, item.kind)}
-                    </Txt>
-                  </View>
+                <View
+                  key={item.id}
+                  style={[
+                    styles.evidenceRow,
+                    position > 0 && {
+                      borderTopColor: theme.border,
+                      borderTopWidth: StyleSheet.hairlineWidth,
+                    },
+                  ]}
+                >
+                  <Icon size={17} color={theme.text} strokeWidth={1.8} />
+                  <Txt variant="smallStrong" numberOfLines={1} style={styles.flex}>
+                    {item.kind === "photo" && draft?.photoUri ? t("evidence_photo") : item.name}
+                  </Txt>
+                  <Overline>{evidenceLabel(t, item.kind)}</Overline>
                 </View>
               );
             })}
           </View>
         )}
-      </Section>
+      </Block>
 
       {discovery.sources.length > 0 ? (
-        <Section title={t("detail_sources")}>
-          <View style={styles.bullets}>
-            {discovery.sources.map((source) => (
-              <View key={source} style={styles.bulletRow}>
-                <View style={[styles.bullet, { backgroundColor: theme.accent }]} />
-                <Txt variant="small" color={theme.textSecondary} style={styles.bulletText}>
-                  {source}
-                </Txt>
-              </View>
-            ))}
-          </View>
-        </Section>
-      ) : null}
-
-      {discovery.collectionMethod ? (
-        <Section title={t("detail_method")}>
-          <Txt variant="small" color={theme.textSecondary}>
-            {discovery.collectionMethod}
-          </Txt>
-        </Section>
-      ) : null}
-
-      <Section title={t("detail_history")}>
-        <View style={styles.timeline}>
-          {discovery.history.map((event, index) => (
-            <View key={event.id} style={styles.timelineRow}>
-              <View style={styles.timelineRail}>
-                <View style={[styles.timelineDot, { backgroundColor: theme.accent }]} />
-                {index < discovery.history.length - 1 ? (
-                  <View style={[styles.timelineLine, { backgroundColor: theme.border }]} />
-                ) : null}
-              </View>
-              <View style={styles.timelineBody}>
-                <Txt variant="smallStrong">{statusLabel(t, event.status)}</Txt>
-                <Txt variant="caption" color={theme.muted}>
-                  {formatDate(event.at, locale)} · {event.actor}
-                </Txt>
-                {event.note ? (
-                  <Txt variant="small" color={theme.textSecondary} style={styles.timelineNote}>
-                    {event.note}
-                  </Txt>
-                ) : null}
-              </View>
+        <Block index={next()} title={t("detail_sources")}>
+          <Numbered items={discovery.sources} />
+          {discovery.collectionMethod ? (
+            <View style={styles.method}>
+              <Overline>{t("detail_method")}</Overline>
+              <Txt variant="small" color={theme.textSecondary}>
+                {discovery.collectionMethod}
+              </Txt>
             </View>
-          ))}
+          ) : null}
+        </Block>
+      ) : null}
+
+      <Block index={next()} title={t("detail_history")}>
+        <View>
+          {discovery.history.map((event, position) => {
+            const last = position === discovery.history.length - 1;
+            return (
+              <View key={event.id} style={styles.timelineRow}>
+                <View style={styles.timelineRail}>
+                  <View
+                    style={[
+                      styles.timelineDot,
+                      {
+                        backgroundColor: last ? palette.teal : theme.background,
+                        borderColor: last ? palette.teal : theme.text,
+                      },
+                    ]}
+                  />
+                  {last ? null : (
+                    <View style={[styles.timelineLine, { backgroundColor: theme.text }]} />
+                  )}
+                </View>
+                <View style={styles.timelineBody}>
+                  <Overline>{formatDate(event.at, locale)}</Overline>
+                  <Txt variant="bodyStrong">{statusLabel(t, event.status)}</Txt>
+                  <Txt variant="small" color={theme.muted}>
+                    {event.actor}
+                  </Txt>
+                  {event.note ? (
+                    <Txt variant="small" color={theme.textSecondary} style={styles.timelineNote}>
+                      {event.note}
+                    </Txt>
+                  ) : null}
+                </View>
+              </View>
+            );
+          })}
         </View>
-      </Section>
+      </Block>
 
       <Pressable
         onPress={() =>
@@ -213,93 +254,72 @@ export function DiscoveryDetailScreen() {
         }
         accessibilityRole="button"
         accessibilityLabel={t("detail_author")}
-        style={({ pressed }) => pressed && styles.pressed}
+        style={({ pressed }) => [
+          styles.author,
+          { borderColor: theme.text, backgroundColor: theme.card },
+          pressed && styles.pressed,
+        ]}
       >
-        <Card variant="surface">
-          <View style={styles.authorTop}>
-            <Txt variant="caption" color={theme.muted}>
-              {t("detail_author")}
-            </Txt>
-            <ChevronRight size={16} color={theme.muted} />
+        <View style={styles.authorTop}>
+          <View style={styles.flex}>
+            <Overline>{t("detail_author")}</Overline>
+            <Txt variant="cardTitle">{discovery.author.name}</Txt>
           </View>
-          <Txt variant="smallStrong">{discovery.author.name}</Txt>
-          <Txt variant="mono" color={theme.muted}>
-            {discovery.author.ref}
-          </Txt>
-        </Card>
+          <ChevronRight size={18} color={theme.text} />
+        </View>
+        <Stub left={discovery.author.ref} right={t("common_demo")} top />
       </Pressable>
-
-      <Badge label={t("common_demo")} tone="neutral" />
     </Screen>
   );
 }
 
-function MetaItem({ icon: Icon, label }: { icon: typeof MapPin; label: string }) {
-  const theme = useTheme();
+function Block({ index, title, children }: { index: number; title: string; children: ReactNode }) {
   return (
-    <View style={styles.metaItem}>
-      <Icon size={14} color={theme.muted} />
-      <Txt variant="small" color={theme.textSecondary} style={styles.metaText}>
-        {label}
-      </Txt>
-    </View>
-  );
-}
-
-function Section({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <View style={styles.section}>
-      <Txt variant="heading" style={styles.sectionTitle}>
-        {title}
-      </Txt>
+    <View style={styles.block}>
+      <SectionRule index={index} title={title} />
       {children}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  topBar: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
-  topActions: { flexDirection: "row", gap: Spacing.two },
-  heading: { gap: Spacing.two },
-  badgeRow: { flexDirection: "row", alignItems: "center", gap: Spacing.two, flexWrap: "wrap" },
-  metaCard: {
-    borderRadius: Radius.lg,
-    gap: Spacing.two,
-    padding: Spacing.three,
-    backgroundColor: "#F4F5F5",
+  flex: { flex: 1 },
+  pressed: { opacity: 0.75 },
+  missing: { alignItems: "center", gap: Spacing.three, paddingVertical: Spacing.six },
+  photoWrap: { height: 230, borderRadius: 8, overflow: "hidden" },
+  photo: { width: "100%", height: "100%" },
+  stamp: { position: "absolute", right: Spacing.three, bottom: Spacing.three },
+  heading: { gap: Spacing.three },
+  title: { fontFamily: Fonts.heading, fontSize: 30, lineHeight: 35, letterSpacing: -0.8 },
+  draftNote: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.three,
+    borderLeftWidth: 3,
+    borderLeftColor: palette.teal,
+    paddingLeft: Spacing.three,
+    paddingVertical: Spacing.one,
   },
-  metaItem: { flexDirection: "row", alignItems: "flex-start", gap: 8 },
-  metaText: { flex: 1 },
-  section: { gap: Spacing.two },
-  sectionTitle: { fontSize: 17 },
-  photo: { width: "100%", height: 190, borderRadius: Radius.md },
-  evidenceList: { gap: Spacing.two },
+  block: { gap: Spacing.two },
+  prose: { lineHeight: 24 },
   evidenceRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: Spacing.two,
-    paddingVertical: Spacing.two,
-    borderBottomWidth: StyleSheet.hairlineWidth,
+    gap: Spacing.three,
+    minHeight: 48,
   },
-  evidenceIcon: {
-    width: 34,
-    height: 34,
-    borderRadius: Radius.sm,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  evidenceText: { flex: 1, gap: 1 },
-  bullets: { gap: Spacing.two },
-  bulletRow: { flexDirection: "row", gap: Spacing.two, alignItems: "flex-start" },
-  bullet: { width: 5, height: 5, borderRadius: 3, marginTop: 7 },
-  bulletText: { flex: 1 },
-  timeline: { gap: 0 },
+  method: { gap: 4, marginTop: Spacing.two },
   timelineRow: { flexDirection: "row", gap: Spacing.three },
-  timelineRail: { alignItems: "center", width: 10 },
-  timelineDot: { width: 8, height: 8, borderRadius: 4, marginTop: 5 },
-  timelineLine: { width: StyleSheet.hairlineWidth, flex: 1, marginTop: 3 },
-  timelineBody: { flex: 1, gap: 1, paddingBottom: Spacing.four },
+  timelineRail: { alignItems: "center", width: 12 },
+  timelineDot: { width: 12, height: 12, borderWidth: 1.5, borderRadius: 2, marginTop: 2 },
+  timelineLine: { width: 1.5, flex: 1 },
+  timelineBody: { flex: 1, gap: 2, paddingBottom: Spacing.four },
   timelineNote: { marginTop: 4 },
-  authorTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
-  pressed: { opacity: 0.75 },
+  author: { borderWidth: 1.5, borderRadius: 8, paddingHorizontal: Spacing.three },
+  authorTop: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: Spacing.two,
+    paddingVertical: Spacing.three,
+  },
 });
