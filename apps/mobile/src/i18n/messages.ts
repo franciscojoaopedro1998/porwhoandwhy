@@ -466,6 +466,9 @@ export const pt = {
   fc_delete_confirm: "Eliminar este registo e as fotos?",
   fc_cancel: "Cancelar",
   fc_rule_free: "Nunca peças dinheiro a quem registas.",
+  fc_new_question: "Quem está por trás deste negócio?",
+  fc_why_consent: "{n} provas · consentimento dado",
+  fc_why_no_consent: "{n} provas · sem consentimento",
 } as const;
 
 export type MessageKey = keyof typeof pt;
@@ -934,4 +937,7 @@ export const en: Record<MessageKey, string> = {
   fc_delete_confirm: "Delete this record and its photos?",
   fc_cancel: "Cancel",
   fc_rule_free: "Never ask for money from the people you register.",
+  fc_new_question: "Who is behind this business?",
+  fc_why_consent: "{n} proofs · consent given",
+  fc_why_no_consent: "{n} proofs · no consent yet",
 };

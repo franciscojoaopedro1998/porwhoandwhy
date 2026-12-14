@@ -1,9 +1,18 @@
+import {
+  LOGO_DOT_R,
+  LOGO_DOT_Y,
+  LOGO_LEFT_X,
+  LOGO_RIGHT_X,
+  palette,
+  threadPath,
+} from "@pww/design-tokens";
 import * as Haptics from "expo-haptics";
 import { TabList, TabSlot, Tabs, TabTrigger, type TabTriggerSlotProps } from "expo-router/ui";
 import { Compass, House, type LucideIcon, Plus, Target, UserRound } from "lucide-react-native";
-import { type ComponentProps, useEffect } from "react";
+import { type ComponentProps, createContext, useContext, useEffect, useRef, useState } from "react";
 import {
   type GestureResponderEvent,
+  type LayoutChangeEvent,
   Platform,
   Pressable,
   StyleSheet,
@@ -12,16 +21,34 @@ import {
 } from "react-native";
 import Animated, {
   interpolate,
+  type SharedValue,
   useAnimatedStyle,
+  useReducedMotion,
   useSharedValue,
   withSpring,
 } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Fonts, Radius, TabBarFloat, TabBarHeight } from "@/constants/theme";
-import { useTheme } from "@/hooks/use-theme";
+import Svg, { Circle, Path } from "react-native-svg";
+
+import { Fonts, TabBarFloat, TabBarHeight } from "@/constants/theme";
 import { useI18n } from "@/i18n";
 
-const SPRING = { damping: 18, stiffness: 220, mass: 0.7 } as const;
+/**
+ * Barra de separadores "O Fio": escura e flutuante. O separador activo é marcado pelo fio da
+ * marca (o arco teal que liga os dois "?"), que desliza de separador em separador.
+ */
+
+const SPRING = { damping: 20, stiffness: 260, mass: 0.6 } as const;
+const THREAD_W = 30;
+const BAR_INK = palette.obsidian;
+const IDLE = "#7C8282";
+
+type Indicator = { x: SharedValue<number>; ready: SharedValue<number>; reduce: boolean };
+const IndicatorContext = createContext<Indicator | null>(null);
+
+function tick() {
+  if (Platform.OS !== "web") void Haptics.selectionAsync();
+}
 
 type TabButtonProps = Omit<TabTriggerSlotProps, "ref"> &
   Pick<ComponentProps<typeof Pressable>, "ref"> & {
@@ -30,14 +57,6 @@ type TabButtonProps = Omit<TabTriggerSlotProps, "ref"> &
     accent?: boolean;
   };
 
-function tick() {
-  if (Platform.OS !== "web") void Haptics.selectionAsync();
-}
-
-/**
- * Separador: inactivo mostra só o ícone; activo abre uma pílula escura com o rótulo (spring).
- * O botão central (Registar) é a acção principal do explorador e fica sempre em destaque.
- */
 function TabButton({
   label,
   icon: Icon,
@@ -46,26 +65,37 @@ function TabButton({
   onPress,
   ...props
 }: TabButtonProps) {
-  const theme = useTheme();
+  const indicator = useContext(IndicatorContext);
   const active = Boolean(isFocused);
-  const progress = useSharedValue(active ? 1 : 0);
+  const center = useRef<number | null>(null);
   const press = useSharedValue(0);
+  const on = useSharedValue(active ? 1 : 0);
 
+  const moveHere = () => {
+    if (!indicator || center.current === null || accent) return;
+    const target = center.current - THREAD_W / 2;
+    indicator.x.value =
+      indicator.ready.value && !indicator.reduce ? withSpring(target, SPRING) : target;
+    indicator.ready.value = 1;
+  };
+
+  // biome-ignore lint/correctness/useExhaustiveDependencies: só reage à mudança de separador
   useEffect(() => {
-    progress.value = withSpring(active ? 1 : 0, SPRING);
-  }, [active, progress]);
+    on.value = withSpring(active ? 1 : 0, SPRING);
+    if (active) moveHere();
+  }, [active]);
 
-  const pillStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    transform: [{ scaleX: interpolate(progress.value, [0, 1], [0.6, 1]) }],
-  }));
-  const contentStyle = useAnimatedStyle(() => ({
-    transform: [{ scale: interpolate(press.value, [0, 1], [1, 0.9]) }],
-  }));
-  const labelStyle = useAnimatedStyle(() => ({
-    opacity: progress.value,
-    maxWidth: interpolate(progress.value, [0, 1], [0, 90]),
-    marginLeft: interpolate(progress.value, [0, 1], [0, 6]),
+  const onLayout = (event: LayoutChangeEvent) => {
+    const { x, width } = event.nativeEvent.layout;
+    center.current = x + width / 2;
+    if (active) moveHere();
+  };
+
+  const scale = useAnimatedStyle(() => ({
+    transform: [
+      { scale: interpolate(press.value, [0, 1], [1, 0.88]) },
+      { translateY: accent ? 0 : interpolate(on.value, [0, 1], [3, -1]) },
+    ],
   }));
 
   const handlePress = (event: GestureResponderEvent) => {
@@ -73,36 +103,10 @@ function TabButton({
     onPress?.(event);
   };
 
-  if (accent) {
-    return (
-      <Pressable
-        {...props}
-        onPress={handlePress}
-        onPressIn={() => {
-          press.value = withSpring(1, SPRING);
-        }}
-        onPressOut={() => {
-          press.value = withSpring(0, SPRING);
-        }}
-        accessibilityRole="tab"
-        accessibilityState={{ selected: active }}
-        accessibilityLabel={label}
-        style={styles.accentTab}
-      >
-        <Animated.View
-          style={[styles.accentButton, { backgroundColor: theme.accent }, contentStyle]}
-        >
-          <Plus size={26} color={theme.ink} strokeWidth={2.6} />
-        </Animated.View>
-      </Pressable>
-    );
-  }
-
-  const fg = active ? theme.inkForeground : theme.muted;
-
   return (
     <Pressable
       {...props}
+      onLayout={onLayout}
       onPress={handlePress}
       onPressIn={() => {
         press.value = withSpring(1, SPRING);
@@ -113,65 +117,90 @@ function TabButton({
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={label}
-      style={styles.tab}
+      style={accent ? styles.accentTab : styles.tab}
     >
-      <Animated.View style={[styles.tabInner, contentStyle]}>
-        <Animated.View
-          pointerEvents="none"
-          style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: theme.text }, pillStyle]}
-        />
-        <Icon size={21} color={fg} strokeWidth={active ? 2.3 : 1.9} />
-        <Animated.Text
-          numberOfLines={1}
-          style={[styles.label, { color: theme.background }, labelStyle]}
-        >
-          {label}
-        </Animated.Text>
-      </Animated.View>
+      {accent ? (
+        <Animated.View style={[styles.accentButton, scale]}>
+          <Plus size={24} color={BAR_INK} strokeWidth={2.8} />
+        </Animated.View>
+      ) : (
+        <Animated.View style={[styles.tabInner, scale]}>
+          <Icon size={21} color={active ? palette.white : IDLE} strokeWidth={active ? 2.2 : 1.8} />
+          <Animated.Text
+            numberOfLines={1}
+            style={[styles.label, { color: active ? palette.white : IDLE }]}
+          >
+            {label}
+          </Animated.Text>
+        </Animated.View>
+      )}
     </Pressable>
+  );
+}
+
+/** O fio da marca, recortado do logo (os dois pontos e o arco). */
+function Thread() {
+  return (
+    <Svg width={THREAD_W} height={16} viewBox="24 61 52 28">
+      <Path d={threadPath} fill={palette.teal} />
+      {[LOGO_LEFT_X, LOGO_RIGHT_X].map((cx) => (
+        <Circle key={cx} cx={cx} cy={LOGO_DOT_Y} r={LOGO_DOT_R} fill={palette.teal} />
+      ))}
+    </Svg>
   );
 }
 
 export default function TabsLayout() {
   const insets = useSafeAreaInsets();
-  const theme = useTheme();
   const { t } = useI18n();
+  const reduce = useReducedMotion();
+  const x = useSharedValue(0);
+  const ready = useSharedValue(0);
+  const [indicator] = useState<Indicator>(() => ({ x, ready, reduce }));
+  indicator.reduce = reduce;
+
+  const threadStyle = useAnimatedStyle(() => ({
+    opacity: ready.value,
+    transform: [{ translateX: x.value }],
+  }));
+
   // Na web o documento faz scroll (pré-visualização); a barra fica presa ao fundo do ecrã.
   const webFixed = Platform.OS === "web" ? ({ position: "fixed", zIndex: 20 } as ViewStyle) : null;
 
   return (
-    <Tabs style={[styles.root, { backgroundColor: theme.background }]}>
-      <TabSlot />
-      <TabList asChild>
-        <View
-          style={StyleSheet.flatten([
-            styles.bar,
-            webFixed,
-            {
-              bottom: insets.bottom + TabBarFloat,
-              backgroundColor: theme.card,
-              borderColor: theme.border,
-            },
-          ])}
-        >
-          <TabTrigger name="index" href="/(tabs)" asChild>
-            <TabButton label={t("nav_home")} icon={House} />
-          </TabTrigger>
-          <TabTrigger name="discover" href="/discover" asChild>
-            <TabButton label={t("nav_discover")} icon={Compass} />
-          </TabTrigger>
-          <TabTrigger name="submit" href="/submit" asChild>
-            <TabButton label={t("nav_submit")} icon={Plus} accent />
-          </TabTrigger>
-          <TabTrigger name="missions" href="/missions" asChild>
-            <TabButton label={t("nav_missions")} icon={Target} />
-          </TabTrigger>
-          <TabTrigger name="profile" href="/profile" asChild>
-            <TabButton label={t("nav_profile")} icon={UserRound} />
-          </TabTrigger>
-        </View>
-      </TabList>
-    </Tabs>
+    <IndicatorContext.Provider value={indicator}>
+      <Tabs style={styles.root}>
+        <TabSlot />
+        <TabList asChild>
+          <View
+            style={StyleSheet.flatten([
+              styles.bar,
+              webFixed,
+              { bottom: insets.bottom + TabBarFloat },
+            ])}
+          >
+            <Animated.View pointerEvents="none" style={[styles.thread, threadStyle]}>
+              <Thread />
+            </Animated.View>
+            <TabTrigger name="index" href="/(tabs)" asChild>
+              <TabButton label={t("nav_home")} icon={House} />
+            </TabTrigger>
+            <TabTrigger name="discover" href="/discover" asChild>
+              <TabButton label={t("nav_discover")} icon={Compass} />
+            </TabTrigger>
+            <TabTrigger name="submit" href="/submit" asChild>
+              <TabButton label={t("nav_submit")} icon={Plus} accent />
+            </TabTrigger>
+            <TabTrigger name="missions" href="/missions" asChild>
+              <TabButton label={t("nav_missions")} icon={Target} />
+            </TabTrigger>
+            <TabTrigger name="profile" href="/profile" asChild>
+              <TabButton label={t("nav_profile")} icon={UserRound} />
+            </TabTrigger>
+          </View>
+        </TabList>
+      </Tabs>
+    </IndicatorContext.Provider>
   );
 }
 
@@ -179,42 +208,32 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   bar: {
     position: "absolute",
-    left: 14,
-    right: 14,
+    left: 12,
+    right: 12,
     height: TabBarHeight,
-    paddingHorizontal: 8,
-    borderRadius: Radius.pill,
-    borderWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: 6,
+    borderRadius: 24,
+    backgroundColor: BAR_INK,
     flexDirection: "row",
     alignItems: "center",
     shadowColor: "#000",
-    shadowOpacity: 0.12,
-    shadowRadius: 24,
-    shadowOffset: { width: 0, height: 10 },
-    elevation: 14,
+    shadowOpacity: 0.22,
+    shadowRadius: 18,
+    shadowOffset: { width: 0, height: 8 },
+    elevation: 16,
   },
-  tab: { flex: 1, alignItems: "center", justifyContent: "center", height: "100%" },
-  tabInner: {
-    height: 42,
-    minWidth: 42,
-    paddingHorizontal: 11,
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  pill: { borderRadius: Radius.pill },
-  label: { fontFamily: Fonts.bodySemi, fontSize: 12, overflow: "hidden" },
-  accentTab: { width: 64, alignItems: "center", justifyContent: "center" },
+  thread: { position: "absolute", left: 0, bottom: 5 },
+  tab: { flex: 1, height: "100%", alignItems: "center", justifyContent: "center" },
+  tabInner: { alignItems: "center", gap: 3 },
+  label: { fontFamily: Fonts.bodySemi, fontSize: 10, letterSpacing: 0.2 },
+  accentTab: { width: 62, height: "100%", alignItems: "center", justifyContent: "center" },
   accentButton: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
+    width: 48,
+    height: 48,
+    borderRadius: 16,
+    backgroundColor: palette.teal,
     alignItems: "center",
     justifyContent: "center",
-    shadowColor: "#00BFAE",
-    shadowOpacity: 0.45,
-    shadowRadius: 14,
-    shadowOffset: { width: 0, height: 6 },
-    elevation: 8,
+    transform: [{ rotate: "0deg" }],
   },
 });

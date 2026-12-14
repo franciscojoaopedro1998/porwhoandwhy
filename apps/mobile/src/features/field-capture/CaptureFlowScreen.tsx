@@ -1,3 +1,11 @@
+import {
+  LOGO_DOT_R,
+  LOGO_DOT_Y,
+  LOGO_LEFT_X,
+  LOGO_RIGHT_X,
+  palette,
+  threadPath,
+} from "@pww/design-tokens";
 import { type EntityCaptureGap, MAX_ENTITY_EVIDENCE, type VerifiableEntityKind } from "@pww/shared";
 import * as Haptics from "expo-haptics";
 import { Image } from "expo-image";
@@ -8,7 +16,6 @@ import {
   ArrowLeft,
   Camera,
   Check,
-  CheckCircle2,
   Crosshair,
   Fingerprint,
   ImagePlus,
@@ -43,6 +50,7 @@ import Animated, {
   ZoomIn,
 } from "react-native-reanimated";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import Svg, { Circle, Path } from "react-native-svg";
 
 import { Fonts, Radius, ScreenGutter, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
@@ -287,8 +295,16 @@ export function CaptureFlowScreen() {
     <SafeAreaView edges={["top"]} style={[styles.flex, { backgroundColor: theme.background }]}>
       <View style={styles.topBar}>
         <IconButton icon={X} label={t("fc_close")} onPress={close} />
-        <Txt variant="smallStrong" color={theme.muted}>
-          {t("fc_step", { n: step, total: TOTAL })}
+        <Txt
+          variant="mono"
+          style={styles.counter}
+          accessibilityLabel={t("fc_step", { n: step, total: TOTAL })}
+        >
+          {String(step).padStart(2, "0")}
+          <Txt variant="mono" color={theme.muted} style={styles.counter}>
+            {" / "}
+            {String(TOTAL).padStart(2, "0")}
+          </Txt>
         </Txt>
         <Pressable onPress={close} hitSlop={10} accessibilityRole="button" disabled={!nameOk}>
           <Txt variant="smallStrong" color={nameOk ? theme.text : theme.border}>
@@ -296,7 +312,7 @@ export function CaptureFlowScreen() {
           </Txt>
         </Pressable>
       </View>
-      <Progress value={step / TOTAL} />
+      <Progress step={step} />
 
       <KeyboardAvoidingView
         style={styles.flex}
@@ -617,6 +633,7 @@ function StepKind({
         <Animated.View key={option.kind} entering={FadeInRight.delay(80 * index).springify()}>
           <KindCard
             icon={option.icon}
+            letter={index === 0 ? "A" : "B"}
             title={option.title}
             body={option.body}
             active={value === option.kind}
@@ -628,14 +645,17 @@ function StepKind({
   );
 }
 
+/** Opção de tipo como ficha tipográfica: letra de opção, nome grande, fio teal quando escolhida. */
 function KindCard({
   icon: Icon,
+  letter,
   title,
   body,
   active,
   onPress,
 }: {
   icon: typeof Sprout;
+  letter: string;
   title: string;
   body: string;
   active: boolean;
@@ -644,11 +664,12 @@ function KindCard({
   const theme = useTheme();
   const scale = useSharedValue(1);
   const style = useAnimatedStyle(() => ({ transform: [{ scale: scale.value }] }));
+  const fg = active ? palette.white : theme.text;
   return (
     <Pressable
       onPress={onPress}
       onPressIn={() => {
-        scale.value = withSpring(0.97, SPRING);
+        scale.value = withSpring(0.98, SPRING);
       }}
       onPressOut={() => {
         scale.value = withSpring(1, SPRING);
@@ -656,31 +677,53 @@ function KindCard({
       accessibilityRole="radio"
       accessibilityState={{ selected: active }}
       accessibilityLabel={title}
+      accessibilityHint={body}
     >
       <Animated.View
         style={[
           styles.kindCard,
           {
-            backgroundColor: active ? theme.text : theme.surface,
-            borderColor: active ? theme.text : theme.border,
+            backgroundColor: active ? palette.obsidian : theme.card,
+            borderColor: active ? palette.obsidian : theme.text,
           },
           style,
         ]}
       >
-        <View style={[styles.kindIcon, { backgroundColor: active ? theme.accent : theme.card }]}>
-          <Icon size={30} color={theme.ink} strokeWidth={2} />
+        <View style={styles.kindTop}>
+          <View style={[styles.kindLetter, { borderColor: active ? palette.teal : theme.text }]}>
+            <Txt
+              variant="mono"
+              color={active ? palette.teal : theme.text}
+              style={styles.kindLetterText}
+            >
+              {letter}
+            </Txt>
+          </View>
+          <Icon size={22} color={active ? palette.teal : theme.muted} strokeWidth={1.8} />
         </View>
-        <View style={styles.flex}>
-          <Txt variant="heading" color={active ? theme.background : theme.text}>
-            {title}
-          </Txt>
-          <Txt variant="small" color={active ? theme.border : theme.textSecondary}>
-            {body}
-          </Txt>
-        </View>
-        {active ? <CheckCircle2 size={24} color={theme.accent} /> : null}
+        <Txt style={[styles.kindTitle, { color: fg }]}>{title}</Txt>
+        <Txt variant="small" color={active ? "rgba(255,255,255,0.65)" : theme.textSecondary}>
+          {body}
+        </Txt>
+        {active ? (
+          <Animated.View entering={FadeIn.duration(160)} style={styles.kindThread}>
+            <ThreadMark width={46} />
+          </Animated.View>
+        ) : null}
       </Animated.View>
     </Pressable>
+  );
+}
+
+/** O fio da marca (arco e dois pontos), para marcar a escolha feita. */
+function ThreadMark({ width }: { width: number }) {
+  return (
+    <Svg width={width} height={width * 0.54} viewBox="24 61 52 28">
+      <Path d={threadPath} fill={palette.teal} />
+      {[LOGO_LEFT_X, LOGO_RIGHT_X].map((cx) => (
+        <Circle key={cx} cx={cx} cy={LOGO_DOT_Y} r={LOGO_DOT_R} fill={palette.teal} />
+      ))}
+    </Svg>
   );
 }
 
@@ -870,16 +913,27 @@ function BigButton({
   );
 }
 
-function Progress({ value }: { value: number }) {
+/** Progresso em segmentos: feitos a preto, o actual em teal, os restantes em linha fina. */
+function Progress({ step }: { step: number }) {
   const theme = useTheme();
-  const width = useSharedValue(value);
-  useEffect(() => {
-    width.value = withSpring(value, SPRING);
-  }, [value, width]);
-  const fill = useAnimatedStyle(() => ({ width: `${width.value * 100}%` }));
   return (
-    <View style={[styles.progress, { backgroundColor: theme.surface }]}>
-      <Animated.View style={[styles.progressFill, { backgroundColor: theme.accent }, fill]} />
+    <View
+      style={styles.progress}
+      accessibilityRole="progressbar"
+      accessibilityValue={{ min: 1, max: TOTAL, now: step }}
+    >
+      {Array.from({ length: TOTAL }, (_, i) => i + 1).map((n) => (
+        <View
+          key={`seg-${n}`}
+          style={[
+            styles.segment,
+            {
+              backgroundColor: n < step ? theme.text : n === step ? palette.teal : theme.border,
+              height: n === step ? 4 : 2,
+            },
+          ]}
+        />
+      ))}
     </View>
   );
 }
@@ -896,29 +950,45 @@ const styles = StyleSheet.create({
     paddingHorizontal: ScreenGutter,
     paddingVertical: Spacing.two,
   },
-  progress: { height: 4, marginHorizontal: ScreenGutter, borderRadius: 2, overflow: "hidden" },
-  progressFill: { height: "100%", borderRadius: 2 },
+  progress: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginHorizontal: ScreenGutter,
+    height: 6,
+  },
+  segment: { flex: 1, borderRadius: 2 },
+  counter: { fontSize: 13, letterSpacing: 1 },
   body: { padding: ScreenGutter, paddingBottom: Spacing.six },
   stepBody: { gap: Spacing.four },
   stepTitle: { gap: Spacing.two, marginTop: Spacing.two },
   bigInput: { fontSize: 20, minHeight: 56, fontFamily: Fonts.headingSemi },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
   kindCard: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: Spacing.three,
     padding: Spacing.four,
-    borderRadius: Radius.xl,
-    borderWidth: 1,
-    minHeight: 118,
+    borderRadius: 8,
+    borderWidth: 1.5,
+    minHeight: 168,
+    gap: Spacing.one,
+    overflow: "hidden",
   },
-  kindIcon: {
-    width: 62,
-    height: 62,
-    borderRadius: 31,
+  kindTop: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: Spacing.three,
+  },
+  kindLetter: {
+    width: 26,
+    height: 26,
+    borderRadius: 4,
+    borderWidth: 1.5,
     alignItems: "center",
     justifyContent: "center",
   },
+  kindLetterText: { fontSize: 12 },
+  kindTitle: { fontFamily: Fonts.heading, fontSize: 34, lineHeight: 38, letterSpacing: -1 },
+  kindThread: { position: "absolute", right: Spacing.four, bottom: Spacing.three },
   map: { height: 230, borderRadius: Radius.xl, borderWidth: 1, overflow: "hidden" },
   gridH: { position: "absolute", left: 0, right: 0, height: StyleSheet.hairlineWidth },
   gridV: { position: "absolute", top: 0, bottom: 0, width: StyleSheet.hairlineWidth },
