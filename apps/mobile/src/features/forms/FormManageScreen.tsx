@@ -5,14 +5,16 @@ import {
   type FormAnswer,
   formBudget,
   formRefund,
+  isVoiceAnswer,
   minSeconds,
+  type QuestionType,
 } from "@pww/shared";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Check, Share2, X } from "lucide-react-native";
+import { Check, Lock, RefreshCw, Share2, X } from "lucide-react-native";
 import { useState } from "react";
-import { Alert, Pressable, Share, StyleSheet, View } from "react-native";
+import { Alert, Pressable, Share, StyleSheet, Switch, View } from "react-native";
 
-import { Spacing } from "@/constants/theme";
+import { Fonts, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { formatAOA, formatRelative } from "@/lib/format";
@@ -20,6 +22,7 @@ import { Button, Chip, IconButton, Screen, Txt } from "@/ui";
 import { BrandMark } from "@/ui/brand-mark";
 import { DetailBar, Ledger, Masthead, Overline, SectionRule, Stamp } from "@/ui/dossier";
 
+import { PhotoStrip, VoicePlayer } from "./media";
 import { type FormResponse, useForms } from "./store";
 
 const REASONS = ["nonsense", "attention", "too_fast", "duplicate"] as const;
@@ -36,7 +39,7 @@ export function FormManageScreen() {
   const theme = useTheme();
   const { t, locale } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getForm, responsesOf, decide, close } = useForms();
+  const { getForm, responsesOf, decide, close, setShare } = useForms();
   const form = id ? getForm(id) : undefined;
   const [open, setOpen] = useState<string | null>(null);
   const [rejecting, setRejecting] = useState<string | null>(null);
@@ -126,6 +129,33 @@ export function FormManageScreen() {
         </View>
       ) : null}
 
+      {form.status === "closed" ? (
+        <SharePanel
+          code={form.share?.code}
+          onToggle={(on) => setShare(form.id, on)}
+          onRegenerate={() =>
+            Alert.alert(t("share_new_code"), t("share_new_confirm"), [
+              { text: t("fc_cancel"), style: "cancel" },
+              { text: t("share_new_code"), onPress: () => setShare(form.id, true) },
+            ])
+          }
+          onSend={(code) =>
+            void Share.share({
+              message: t("share_msg", {
+                title: form.title,
+                link: `https://porwhowhy.ao/r/${form.code}`,
+                form: form.code,
+                code,
+              }),
+            })
+          }
+        />
+      ) : form.status === "published" ? (
+        <Txt variant="caption" color={theme.muted}>
+          {t("share_needs_closed")}
+        </Txt>
+      ) : null}
+
       <View style={styles.block}>
         <SectionRule
           index={1}
@@ -148,7 +178,7 @@ export function FormManageScreen() {
             onCancelReject={() => setRejecting(null)}
             render={(questionId) => {
               const q = form.questions.find((item) => item.id === questionId);
-              return q ? { title: q.title, value: formatAnswer(response.answers[q.id], t) } : null;
+              return q ? { title: q.title, type: q.type, value: response.answers[q.id] } : null;
             }}
             questionIds={form.questions.map((q) => q.id)}
             autoIn={inHours(autoApproveAt(response.submittedAt), locale)}
@@ -159,11 +189,32 @@ export function FormManageScreen() {
   );
 }
 
-function formatAnswer(value: FormAnswer | undefined, t: ReturnType<typeof useI18n>["t"]) {
+export function formatAnswer(value: FormAnswer | undefined, t: ReturnType<typeof useI18n>["t"]) {
   if (value === undefined || value === null || value === "") return "—";
+  if (isVoiceAnswer(value)) return value.transcript || t("voice_saved", { s: value.seconds });
   if (typeof value === "boolean") return value ? t("ff_yes") : t("ff_no");
   if (Array.isArray(value)) return value.join(", ") || "—";
   return String(value);
+}
+
+/** Uma resposta: áudio com leitor, fotos em miniatura, o resto em texto. */
+export function AnswerValue({
+  type,
+  value,
+}: {
+  type: QuestionType;
+  value: FormAnswer | undefined;
+}) {
+  const { t } = useI18n();
+  if (isVoiceAnswer(value)) return <VoicePlayer uri={value.voice} seconds={value.seconds} />;
+  if (type === "photo") {
+    return Array.isArray(value) && value.length > 0 ? (
+      <PhotoStrip uris={value} />
+    ) : (
+      <Txt variant="bodyStrong">—</Txt>
+    );
+  }
+  return <Txt variant="bodyStrong">{formatAnswer(value, t)}</Txt>;
 }
 
 function ResponseRow({
@@ -189,7 +240,9 @@ function ResponseRow({
   onReject: () => void;
   onReason: (reason: string) => void;
   onCancelReject: () => void;
-  render: (questionId: string) => { title: string; value: string } | null;
+  render: (
+    questionId: string,
+  ) => { title: string; type: QuestionType; value: FormAnswer | undefined } | null;
   questionIds: string[];
   autoIn: string;
 }) {
@@ -245,7 +298,7 @@ function ResponseRow({
                   <Txt variant="small" color={theme.textSecondary}>
                     {row.title}
                   </Txt>
-                  <Txt variant="bodyStrong">{row.value}</Txt>
+                  <AnswerValue type={row.type} value={row.value} />
                 </View>
               </View>
             ) : null;
@@ -306,4 +359,74 @@ const styles = StyleSheet.create({
   decide: { flexDirection: "row", gap: Spacing.two },
   reasons: { gap: Spacing.two },
   chips: { flexDirection: "row", flexWrap: "wrap", gap: Spacing.two },
+  share: { borderRadius: 12, borderWidth: 1, padding: Spacing.three, gap: Spacing.three },
+  shareHead: { flexDirection: "row", alignItems: "center", gap: Spacing.two },
+  digits: { flexDirection: "row", gap: 6 },
+  digit: {
+    flex: 1,
+    height: 56,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.3)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  digitText: { fontFamily: Fonts.heading, fontSize: 28, color: palette.white },
 });
+
+function SharePanel({
+  code,
+  onToggle,
+  onRegenerate,
+  onSend,
+}: {
+  code: string | undefined;
+  onToggle: (on: boolean) => void;
+  onRegenerate: () => void;
+  onSend: (code: string) => void;
+}) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  return (
+    <View style={[styles.share, { backgroundColor: theme.panel, borderColor: theme.panelBorder }]}>
+      <View style={styles.shareHead}>
+        <Lock size={18} color={palette.teal} />
+        <Txt variant="bodyStrong" color={palette.white} style={styles.flex}>
+          {t("share_title")}
+        </Txt>
+        <Switch
+          value={Boolean(code)}
+          onValueChange={onToggle}
+          trackColor={{ true: palette.teal, false: "rgba(255,255,255,0.25)" }}
+          accessibilityLabel={code ? t("share_off") : t("share_on")}
+        />
+      </View>
+      <Txt variant="small" color="rgba(255,255,255,0.7)">
+        {t("share_hint")}
+      </Txt>
+      {code ? (
+        <>
+          <Overline color="rgba(255,255,255,0.6)">{t("share_code")}</Overline>
+          <View style={styles.digits}>
+            {code.split("").map((digit, index) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: dígitos repetem-se; a posição é a identidade
+              <View key={index} style={styles.digit}>
+                <Txt style={styles.digitText}>{digit}</Txt>
+              </View>
+            ))}
+          </View>
+          <View style={styles.actions}>
+            <Button
+              label={t("share_send")}
+              icon={Share2}
+              variant="teal"
+              onPress={() => onSend(code)}
+              style={styles.flex}
+            />
+            <IconButton icon={RefreshCw} label={t("share_new_code")} onPress={onRegenerate} />
+          </View>
+        </>
+      ) : null}
+    </View>
+  );
+}

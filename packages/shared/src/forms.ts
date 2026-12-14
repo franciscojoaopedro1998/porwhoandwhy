@@ -6,6 +6,10 @@ import { z } from "zod";
  */
 
 export const FORM_MIN_REWARD = 200; // Kz por resposta
+/** Formulários com mais de 20 perguntas pagam pelo menos 500 Kz por resposta (custam mais tempo). */
+export const FORM_LONG_QUESTIONS = 20;
+export const FORM_LONG_MIN_REWARD = 500;
+export const FORM_MAX_RESPONDENTS = 5000;
 export const FORM_PLATFORM_FEE = 0.15;
 export const FORM_MAX_QUESTIONS = 30;
 /** Acima disto a app avisa que o formulário é longo (menos respostas). */
@@ -24,6 +28,7 @@ export const QUESTION_TYPES = [
   "multi_choice",
   "number",
   "yes_no",
+  "photo",
 ] as const;
 export type QuestionType = (typeof QUESTION_TYPES)[number];
 
@@ -72,12 +77,26 @@ export const PaidFormDraft = z.object({
 });
 export type PaidFormDraft = z.infer<typeof PaidFormDraft>;
 
-/** Para publicar: pelo menos uma pergunta, sem conteúdo proibido, orçamento válido. */
+/** Valor mínimo por resposta conforme o tamanho do formulário. */
+export function formMinReward(questionCount: number) {
+  return questionCount > FORM_LONG_QUESTIONS ? FORM_LONG_MIN_REWARD : FORM_MIN_REWARD;
+}
+
+/** Para publicar: pelo menos uma pergunta, sem conteúdo proibido, orçamento que paga as pessoas pedidas. */
 export const PaidFormPublish = PaidFormDraft.extend({
   questions: z.array(FormQuestion).min(1).max(FORM_MAX_QUESTIONS),
+  respondents: z.number().int().min(1).max(FORM_MAX_RESPONDENTS),
   budget: z.number().int().positive(),
   reward: z.number().int().min(FORM_MIN_REWARD),
 })
+  .refine((form) => form.reward >= formMinReward(form.questions.length), {
+    path: ["reward"],
+    message: "valor abaixo do mínimo para este tamanho",
+  })
+  .refine((form) => formBudget(form.budget, form.reward).maxResponses >= form.respondents, {
+    path: ["budget"],
+    message: "orçamento não chega para as pessoas pedidas",
+  })
   .refine((form) => formBudget(form.budget, form.reward).maxResponses >= 1, {
     path: ["budget"],
     message: "orçamento não chega para uma resposta",
@@ -110,6 +129,16 @@ export function formBudget(budget: number, reward: number) {
   };
 }
 
+/** Orçamento a pagar para N pessoas a X Kz cada (já com a taxa de 15%). */
+export function budgetFor(respondents: number, reward: number) {
+  const people = Math.max(0, Math.floor(respondents));
+  if (people === 0 || reward < FORM_MIN_REWARD) return 0;
+  let budget = Math.ceil((people * reward) / (1 - FORM_PLATFORM_FEE));
+  while (formBudget(budget, reward).maxResponses < people) budget += 1;
+  while (budget > 1 && formBudget(budget - 1, reward).maxResponses >= people) budget -= 1;
+  return budget;
+}
+
 /** Quanto volta a quem publicou quando o formulário fecha (respostas não pagas + taxa proporcional). */
 export function formRefund(budget: number, reward: number, approved: number) {
   const { maxResponses } = formBudget(budget, reward);
@@ -120,13 +149,36 @@ export function formRefund(budget: number, reward: number, approved: number) {
 
 export function estimatedMinutes(questions: Pick<FormQuestion, "type">[]) {
   const seconds = questions.reduce(
-    (total, q) => total + (q.type === "long_text" ? 45 : q.type === "short_text" ? 20 : 10),
+    (total, q) =>
+      total +
+      (q.type === "long_text" ? 45 : q.type === "photo" ? 30 : q.type === "short_text" ? 20 : 10),
     0,
   );
   return Math.max(1, Math.round(seconds / 60));
 }
 
-export type FormAnswer = string | string[] | number | boolean | null;
+/** Resposta falada: o áudio fica guardado; a transcrição chega depois (ou nunca, e vale o áudio). */
+export type VoiceAnswer = { voice: string; seconds: number; transcript?: string };
+export type FormAnswer = string | string[] | number | boolean | null | VoiceAnswer;
+
+export const FORM_MAX_PHOTOS = 3;
+/** Uma resposta falada precisa de pelo menos 2 s e no máximo 3 min. */
+export const FORM_VOICE_MIN_SECONDS = 2;
+export const FORM_VOICE_MAX_SECONDS = 180;
+/** Perguntas que aceitam resposta por voz em vez de escrita. */
+export const VOICE_TYPES: readonly QuestionType[] = ["short_text", "long_text"];
+
+export function isVoiceAnswer(value: unknown): value is VoiceAnswer {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    typeof (value as VoiceAnswer).voice === "string"
+  );
+}
+
+/** Código de acesso aos resultados partilhados: 6 dígitos. */
+export const FORM_SHARE_CODE = /^\d{6}$/;
 
 /** Erros por pergunta (vazio = válido). A pergunta de atenção é validada à parte. */
 export function answerErrors(
@@ -145,18 +197,23 @@ export function answerErrors(
       if (q.required) errors[q.id] = "required";
       continue;
     }
-    const ok =
-      (q.type === "short_text" || q.type === "long_text") && typeof value === "string"
-        ? value.length <= (q.type === "short_text" ? 300 : 3000)
-        : q.type === "number"
-          ? typeof value === "number" && Number.isFinite(value)
-          : q.type === "yes_no"
-            ? typeof value === "boolean"
-            : q.type === "single_choice"
-              ? typeof value === "string" && q.options.includes(value)
-              : q.type === "multi_choice"
-                ? Array.isArray(value) && value.every((v) => q.options.includes(v))
-                : false;
+    const ok = isVoiceAnswer(value)
+      ? VOICE_TYPES.includes(q.type) &&
+        value.seconds >= FORM_VOICE_MIN_SECONDS &&
+        value.seconds <= FORM_VOICE_MAX_SECONDS
+      : q.type === "photo"
+        ? Array.isArray(value) && value.length <= FORM_MAX_PHOTOS
+        : (q.type === "short_text" || q.type === "long_text") && typeof value === "string"
+          ? value.length <= (q.type === "short_text" ? 300 : 3000)
+          : q.type === "number"
+            ? typeof value === "number" && Number.isFinite(value)
+            : q.type === "yes_no"
+              ? typeof value === "boolean"
+              : q.type === "single_choice"
+                ? typeof value === "string" && q.options.includes(value)
+                : q.type === "multi_choice"
+                  ? Array.isArray(value) && value.every((v) => q.options.includes(v))
+                  : false;
     if (!ok) errors[q.id] = "invalid";
   }
   return errors;
@@ -189,3 +246,56 @@ export const AngolanMobile = z
   .string()
   .transform((value) => value.replace(/[\s-]/g, "").replace(/^(\+?244)/, ""))
   .pipe(z.string().regex(/^9\d{8}$/, "telefone inválido"));
+
+/** Pedido à IA para gerar um rascunho de formulário (quem cria revê tudo antes de publicar). */
+export const FORM_AI_QUESTION_COUNTS = [5, 8, 12, 20] as const;
+export const FormGenerateRequest = z.object({
+  prompt: z.string().trim().min(10).max(1000),
+  questions: z.number().int().min(3).max(FORM_MAX_QUESTIONS).default(8),
+  locale: z.enum(["pt", "en"]).default("pt"),
+});
+export type FormGenerateRequest = z.infer<typeof FormGenerateRequest>;
+
+/** Formato pedido ao modelo (sem limites: os limites aplicam-se depois, em normalizeGeneratedForm). */
+export const GeneratedForm = z.object({
+  title: z.string(),
+  description: z.string(),
+  questions: z.array(
+    z.object({
+      type: z.enum(QUESTION_TYPES),
+      title: z.string(),
+      help: z.string(),
+      required: z.boolean(),
+      options: z.array(z.string()),
+    }),
+  ),
+});
+export type GeneratedForm = z.infer<typeof GeneratedForm>;
+
+/** Limpa o que a IA devolveu: corta tamanhos, tira opções repetidas, descarta perguntas inválidas. */
+export function normalizeGeneratedForm(raw: GeneratedForm, max = FORM_MAX_QUESTIONS) {
+  const questions: FormQuestion[] = [];
+  raw.questions.slice(0, max).forEach((q, index) => {
+    const seen = new Set<string>();
+    const options = CHOICE_TYPES.includes(q.type)
+      ? q.options
+          .map((o) => o.trim().slice(0, 120))
+          .filter((o) => o && !seen.has(o.toLowerCase()) && seen.add(o.toLowerCase()))
+          .slice(0, FORM_MAX_OPTIONS)
+      : [];
+    const parsed = FormQuestion.safeParse({
+      id: `ai${index + 1}`,
+      type: q.type,
+      title: q.title.trim().slice(0, 300),
+      help: q.help.trim().slice(0, 300) || undefined,
+      required: q.required,
+      options,
+    });
+    if (parsed.success) questions.push(parsed.data);
+  });
+  return {
+    title: raw.title.trim().slice(0, 160),
+    description: raw.description.trim().slice(0, 1000),
+    questions,
+  };
+}

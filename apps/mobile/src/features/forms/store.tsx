@@ -1,8 +1,10 @@
 import {
   autoApproveAt,
+  budgetFor,
   type FormAnswer,
   type FormQuestion,
   formBudget,
+  formMinReward,
   type QuestionType,
 } from "@pww/shared";
 import * as Crypto from "expo-crypto";
@@ -35,6 +37,8 @@ export type PaidForm = {
   title: string;
   description: string;
   questions: FormQuestion[];
+  /** Quantas pessoas quem cria quer que respondam (o orçamento sai daqui). */
+  respondents: number;
   budget: number;
   reward: number;
   status: FormStatus;
@@ -43,6 +47,8 @@ export type PaidForm = {
   createdAt: string;
   publishedAt?: string;
   closedAt?: string;
+  /** Partilha dos resultados: quem tiver o código de 6 dígitos vê as respostas aprovadas, sem nomes. */
+  share?: { code: string; enabledAt: string } | null;
 };
 
 export type FormResponse = {
@@ -65,9 +71,29 @@ export type Identity = {
   biVerifiedAt?: string;
 };
 
-type State = { forms: PaidForm[]; responses: FormResponse[]; identity: Identity };
+/** Progresso de quem está a responder: se sair da app, continua onde parou. */
+export type FillProgress = {
+  answers: Record<string, FormAnswer>;
+  step: number;
+  startedAt: number;
+  updatedAt: string;
+};
+
+type State = {
+  forms: PaidForm[];
+  responses: FormResponse[];
+  identity: Identity;
+  progress: Record<string, FillProgress>;
+};
 
 const now = () => new Date().toISOString();
+/** 6 dígitos aleatórios do gerador criptográfico (não Math.random). */
+const accessCode = () => {
+  const bytes = Crypto.getRandomBytes(4);
+  const n =
+    ((bytes[0] ?? 0) << 24) | ((bytes[1] ?? 0) << 16) | ((bytes[2] ?? 0) << 8) | (bytes[3] ?? 0);
+  return String((n >>> 0) % 1_000_000).padStart(6, "0");
+};
 const shortCode = () => Crypto.randomUUID().replace(/-/g, "").slice(0, 8).toUpperCase();
 
 export const newQuestion = (type: QuestionType): FormQuestion => ({
@@ -116,6 +142,7 @@ const SEED_FORMS: PaidForm[] = [
       },
       { id: "s5", type: "short_text", title: "Em que bairro vives?", required: false, options: [] },
     ],
+    respondents: 102,
     budget: 60000,
     reward: 500,
     status: "published",
@@ -157,6 +184,7 @@ const SEED_FORMS: PaidForm[] = [
         options: [],
       },
     ],
+    respondents: 25,
     budget: 30000,
     reward: 1000,
     status: "published",
@@ -191,9 +219,11 @@ function demoResponsesFor(form: PaidForm): FormResponse[] {
               ? (q.options[index % q.options.length] ?? null)
               : q.type === "multi_choice"
                 ? q.options.slice(0, index + 1)
-                : index === 2
-                  ? "asdf"
-                  : "Resposta de demonstração",
+                : q.type === "photo"
+                  ? []
+                  : index === 2
+                    ? "asdf"
+                    : "Resposta de demonstração",
       ]),
     ),
     submittedAt: new Date(Date.now() - (index + 1) * 5 * 3_600_000).toISOString(),
@@ -214,14 +244,20 @@ function applyAutoApprove(responses: FormResponse[]): FormResponse[] {
 }
 
 function parse(raw: string | null): State {
-  const empty: State = { forms: [], responses: [], identity: {} };
+  const empty: State = { forms: [], responses: [], identity: {}, progress: {} };
   if (!raw) return empty;
   try {
     const value = JSON.parse(raw) as Partial<State>;
     return {
-      forms: Array.isArray(value.forms) ? value.forms : [],
+      forms: Array.isArray(value.forms)
+        ? value.forms.map((f) => ({
+            ...f,
+            respondents: f.respondents || formBudget(f.budget, f.reward).maxResponses || 20,
+          }))
+        : [],
       responses: Array.isArray(value.responses) ? value.responses : [],
       identity: value.identity && typeof value.identity === "object" ? value.identity : {},
+      progress: value.progress && typeof value.progress === "object" ? value.progress : {},
     };
   } catch {
     return empty;
@@ -234,8 +270,18 @@ type Value = {
   responses: FormResponse[];
   identity: Identity;
   verified: boolean;
-  saveDraft: (form: Pick<PaidForm, "title" | "description" | "questions">, id?: string) => string;
-  publish: (id: string, budget: number, reward: number) => void;
+  saveDraft: (
+    form: Partial<Pick<PaidForm, "title" | "description" | "questions" | "respondents" | "reward">>,
+    id?: string,
+  ) => string;
+  /** Publica para N pessoas a X Kz cada; o orçamento (com a taxa) é calculado aqui. */
+  publish: (id: string, respondents: number, reward: number) => void;
+  /** Liga (com código novo) ou desliga a partilha dos resultados. Só para formulários fechados. */
+  setShare: (id: string, on: boolean) => void;
+  findByCode: (code: string) => PaidForm | undefined;
+  progressOf: (formId: string) => FillProgress | undefined;
+  saveProgress: (formId: string, progress: Omit<FillProgress, "updatedAt">) => void;
+  clearProgress: (formId: string) => void;
   close: (id: string) => void;
   removeForm: (id: string) => void;
   decide: (responseId: string, status: "approved" | "rejected", reason?: string) => void;
@@ -251,7 +297,12 @@ type Value = {
 const Context = createContext<Value | null>(null);
 
 export function FormsProvider({ children }: { children: ReactNode }) {
-  const [state, setState] = useState<State>({ forms: [], responses: [], identity: {} });
+  const [state, setState] = useState<State>({
+    forms: [],
+    responses: [],
+    identity: {},
+    progress: {},
+  });
   const [ready, setReady] = useState(false);
   const current = useRef(state);
   const loaded = useRef(false);
@@ -291,7 +342,10 @@ export function FormsProvider({ children }: { children: ReactNode }) {
   );
   const spotsLeft = useCallback(
     (form: PaidForm) => {
-      const max = formBudget(form.budget, form.reward).maxResponses;
+      const max = Math.min(
+        form.respondents || Number.POSITIVE_INFINITY,
+        formBudget(form.budget, form.reward).maxResponses,
+      );
       const taken = state.responses.filter(
         (r) => r.formId === form.id && r.status !== "rejected",
       ).length;
@@ -319,11 +373,15 @@ export function FormsProvider({ children }: { children: ReactNode }) {
             ? prev.forms.map((f) => (f.id === formId ? { ...f, ...input } : f))
             : [
                 {
+                  title: "",
+                  description: "",
+                  questions: [],
+                  respondents: 20,
                   ...input,
+                  reward: input.reward ?? formMinReward(input.questions?.length ?? 0),
                   id: formId,
                   code: shortCode(),
                   budget: 0,
-                  reward: 200,
                   status: "draft" as const,
                   owner: "me" as const,
                   ownerName: "",
@@ -335,13 +393,14 @@ export function FormsProvider({ children }: { children: ReactNode }) {
         });
         return formId;
       },
-      publish: (id, budget, reward) =>
+      publish: (id, respondents, reward) =>
         commit((prev) => {
           const form = prev.forms.find((f) => f.id === id);
           if (!form) return prev;
           const published: PaidForm = {
             ...form,
-            budget,
+            respondents,
+            budget: budgetFor(respondents, reward),
             reward,
             status: "published",
             publishedAt: now(),
@@ -373,12 +432,39 @@ export function FormsProvider({ children }: { children: ReactNode }) {
               : r,
           ),
         })),
+      setShare: (id, on) =>
+        commit((prev) => ({
+          ...prev,
+          forms: prev.forms.map((f) =>
+            f.id === id && f.status === "closed"
+              ? { ...f, share: on ? { code: accessCode(), enabledAt: now() } : null }
+              : f,
+          ),
+        })),
+      findByCode: (code) => {
+        const clean = code.trim().toUpperCase();
+        return forms.find((f) => f.code === clean);
+      },
+      progressOf: (formId) => state.progress[formId],
+      saveProgress: (formId, progress) =>
+        commit((prev) => ({
+          ...prev,
+          progress: { ...prev.progress, [formId]: { ...progress, updatedAt: now() } },
+        })),
+      clearProgress: (formId) =>
+        commit((prev) => {
+          const { [formId]: _removed, ...progress } = prev.progress;
+          return { ...prev, progress };
+        }),
       submit: (formId, answers, seconds) =>
         commit((prev) =>
           prev.responses.some((r) => r.formId === formId && r.mine)
             ? prev
             : {
                 ...prev,
+                progress: Object.fromEntries(
+                  Object.entries(prev.progress).filter(([key]) => key !== formId),
+                ),
                 responses: [
                   {
                     id: Crypto.randomUUID(),

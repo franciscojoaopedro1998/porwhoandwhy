@@ -4,12 +4,13 @@ import {
   estimatedMinutes,
   type FormAnswer,
   type FormQuestion,
+  isVoiceAnswer,
   minSeconds,
 } from "@pww/shared";
 import * as Haptics from "expo-haptics";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { ArrowLeft, ArrowRight, Check, ShieldAlert, X } from "lucide-react-native";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
   KeyboardAvoidingView,
   Platform,
@@ -29,6 +30,7 @@ import { Button, IconButton, Input, Txt } from "@/ui";
 import { BrandMark } from "@/ui/brand-mark";
 import { Ledger, Overline, Stamp, ThreadMark } from "@/ui/dossier";
 
+import { PhotoAnswer, VoiceRecorder } from "./media";
 import { useForms } from "./store";
 
 const ATTENTION_ID = "__attention__";
@@ -50,7 +52,16 @@ export function FormFillScreen() {
   const insets = useSafeAreaInsets();
   const { t, locale } = useI18n();
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { getForm, verified, myResponseTo, submit, spotsLeft } = useForms();
+  const {
+    getForm,
+    verified,
+    myResponseTo,
+    submit,
+    spotsLeft,
+    progressOf,
+    saveProgress,
+    clearProgress,
+  } = useForms();
   const form = id ? getForm(id) : undefined;
   const [step, setStep] = useState(-1); // -1 = apresentação
   const [answers, setAnswers] = useState<Record<string, FormAnswer>>({});
@@ -75,6 +86,19 @@ export function FormFillScreen() {
     list.splice(Math.ceil(list.length / 2), 0, attention);
     return list;
   }, [form, t, target, words]);
+
+  // Guarda o progresso enquanto responde: se sair da app, continua onde parou.
+  const saveRef = useRef(saveProgress);
+  saveRef.current = saveProgress;
+  const formKey = form?.id;
+  useEffect(() => {
+    if (!formKey || step < 0 || done) return;
+    const timer = setTimeout(
+      () => saveRef.current(formKey, { answers, step, startedAt: startedAt.current }),
+      400,
+    );
+    return () => clearTimeout(timer);
+  }, [formKey, answers, step, done]);
 
   const exit = () => (router.canGoBack() ? router.back() : router.replace("/forms"));
 
@@ -126,6 +150,7 @@ export function FormFillScreen() {
     );
   }
 
+  const saved = progressOf(form.id);
   const question = step >= 0 ? steps[step] : undefined;
   const last = step === steps.length - 1;
 
@@ -204,6 +229,9 @@ export function FormFillScreen() {
                   { value: `~${estimatedMinutes(form.questions)}`, label: "min" },
                 ]}
               />
+              <Txt variant="small" color={theme.textSecondary}>
+                {t("ff_saved_hint")}
+              </Txt>
               <View style={[styles.rule, { borderColor: theme.danger }]}>
                 <ShieldAlert size={20} color={theme.danger} />
                 <Txt variant="small" style={styles.flex}>
@@ -247,7 +275,34 @@ export function FormFillScreen() {
             { paddingBottom: insets.bottom + Spacing.three, borderTopColor: theme.border },
           ]}
         >
-          {step < 0 ? (
+          {step < 0 && saved ? (
+            <View style={styles.resume}>
+              <Button
+                label={t("ff_resume", {
+                  n: Math.min(saved.step + 1, steps.length),
+                  total: steps.length,
+                })}
+                icon={ArrowRight}
+                full
+                onPress={() => {
+                  startedAt.current = saved.startedAt || Date.now();
+                  setAnswers(saved.answers);
+                  setStep(Math.min(saved.step, steps.length - 1));
+                }}
+              />
+              <Button
+                label={t("ff_restart")}
+                variant="secondary"
+                full
+                onPress={() => {
+                  clearProgress(form.id);
+                  setAnswers({});
+                  startedAt.current = Date.now();
+                  setStep(0);
+                }}
+              />
+            </View>
+          ) : step < 0 ? (
             <Button
               label={t("ff_start")}
               icon={ArrowRight}
@@ -298,17 +353,35 @@ function AnswerInput({
   const { t } = useI18n();
 
   if (question.type === "short_text" || question.type === "long_text") {
+    // Pode escrever ou falar: com áudio gravado, o áudio é a resposta.
+    if (isVoiceAnswer(value)) {
+      return <VoiceRecorder value={value} onChange={(next) => onChange(next)} />;
+    }
     return (
-      <Input
-        value={typeof value === "string" ? value : ""}
-        onChangeText={onChange}
-        placeholder={t("ff_answer_ph")}
-        multiline={question.type === "long_text"}
-        maxLength={question.type === "short_text" ? 300 : 3000}
-        autoFocus
-        style={styles.textAnswer}
-        accessibilityLabel={question.title}
-      />
+      <View style={styles.textOrVoice}>
+        <Input
+          value={typeof value === "string" ? value : ""}
+          onChangeText={onChange}
+          placeholder={t("ff_answer_ph")}
+          multiline={question.type === "long_text"}
+          maxLength={question.type === "short_text" ? 300 : 3000}
+          style={styles.textAnswer}
+          accessibilityLabel={question.title}
+        />
+        <View style={styles.or}>
+          <View style={[styles.orLine, { backgroundColor: theme.border }]} />
+          <Txt variant="caption" color={theme.muted}>
+            {t("voice_or_type")}
+          </Txt>
+          <View style={[styles.orLine, { backgroundColor: theme.border }]} />
+        </View>
+        <VoiceRecorder value={undefined} onChange={(next) => onChange(next)} />
+      </View>
+    );
+  }
+  if (question.type === "photo") {
+    return (
+      <PhotoAnswer value={Array.isArray(value) ? value : []} onChange={(next) => onChange(next)} />
     );
   }
   if (question.type === "number") {
@@ -459,6 +532,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 8,
   },
+  textOrVoice: { gap: Spacing.three },
+  or: { flexDirection: "row", alignItems: "center", gap: Spacing.two },
+  orLine: { flex: 1, height: StyleSheet.hairlineWidth },
   textAnswer: { minHeight: 56, fontSize: 17 },
   numberAnswer: { fontFamily: Fonts.heading, fontSize: 28 },
   options: { gap: Spacing.two },
@@ -477,5 +553,6 @@ const styles = StyleSheet.create({
     paddingTop: Spacing.three,
     borderTopWidth: StyleSheet.hairlineWidth,
   },
+  resume: { gap: Spacing.two },
   dockRow: { flexDirection: "row", gap: Spacing.three, alignItems: "center" },
 });

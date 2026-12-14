@@ -87,6 +87,7 @@ function RootNavigator() {
           options={{ presentation: "fullScreenModal", animation: "slide_from_bottom" }}
         />
         <Stack.Screen name="verify" options={{ animation: "slide_from_right" }} />
+        <Stack.Screen name="results" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="assistant" options={{ presentation: "modal" }} />
       </Stack>
     </>

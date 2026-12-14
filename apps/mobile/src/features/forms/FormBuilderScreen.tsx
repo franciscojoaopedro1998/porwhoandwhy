@@ -2,6 +2,7 @@ import { palette } from "@pww/design-tokens";
 import {
   CHOICE_TYPES,
   estimatedMinutes,
+  FORM_LONG_QUESTIONS,
   FORM_MAX_OPTIONS,
   FORM_MAX_QUESTIONS,
   FORM_RECOMMENDED_QUESTIONS,
@@ -17,6 +18,7 @@ import {
   ArrowDown,
   ArrowRight,
   ArrowUp,
+  Camera,
   CircleDot,
   Hash,
   ListChecks,
@@ -28,14 +30,15 @@ import {
   X,
 } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
-import { Pressable, StyleSheet, Switch, View } from "react-native";
+import { Alert, AppState, Pressable, StyleSheet, Switch, View } from "react-native";
 
 import { Fonts, Spacing } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { Button, IconButton, Input, Screen, Txt } from "@/ui";
 import { ActionDock, DetailBar, DOCK_SPACE, Overline } from "@/ui/dossier";
-
+import { AiPanel } from "./AiPanel";
+import type { GeneratedDraft } from "./ai";
 import { newQuestion, useForms } from "./store";
 
 export const TYPE_ICON: Record<QuestionType, LucideIcon> = {
@@ -45,6 +48,7 @@ export const TYPE_ICON: Record<QuestionType, LucideIcon> = {
   multi_choice: ListChecks,
   number: Hash,
   yes_no: ToggleLeft,
+  photo: Camera,
 };
 
 /** Editor de formulário: título, descrição e perguntas flexíveis. Grava o rascunho a cada alteração. */
@@ -60,7 +64,11 @@ export function FormBuilderScreen() {
   const [description, setDescription] = useState("");
   const [questions, setQuestions] = useState<FormQuestion[]>([newQuestion("single_choice")]);
   const [showErrors, setShowErrors] = useState(false);
+  const [savedAt, setSavedAt] = useState<number | null>(null);
+  const [fromAi, setFromAi] = useState(false);
   const hydrated = useRef(!routeId);
+  const latest = useRef({ title, description, questions, formId });
+  latest.current = { title, description, questions, formId };
   // saveDraft muda a cada gravação; a ref evita que o auto-guardar se dispare a si próprio.
   const saveRef = useRef(saveDraft);
   saveRef.current = saveDraft;
@@ -84,9 +92,47 @@ export function FormBuilderScreen() {
     const timer = setTimeout(() => {
       const id = saveRef.current({ title, description, questions }, formId);
       if (!formId) setFormId(id);
+      setSavedAt(Date.now());
     }, 500);
     return () => clearTimeout(timer);
   }, [title, description, questions, formId, ready]);
+
+  // Ao sair do ecrã ou mandar a app para segundo plano, grava já (não espera pelo meio segundo).
+  useEffect(() => {
+    const flush = () => {
+      const draft = latest.current;
+      if (!hydrated.current) return;
+      if (!draft.title.trim() && draft.questions.every((q) => !q.title.trim())) return;
+      const id = saveRef.current(
+        { title: draft.title, description: draft.description, questions: draft.questions },
+        draft.formId,
+      );
+      latest.current.formId = id;
+    };
+    const subscription = AppState.addEventListener("change", (status) => {
+      if (status !== "active") flush();
+    });
+    return () => {
+      subscription.remove();
+      flush();
+    };
+  }, []);
+
+  const applyAi = (form: GeneratedDraft) => {
+    const apply = () => {
+      setTitle(form.title);
+      setDescription(form.description);
+      setQuestions(form.questions);
+      setFromAi(true);
+      setShowErrors(false);
+    };
+    const hasContent = title.trim() || questions.some((q) => q.title.trim());
+    if (!hasContent) return apply();
+    Alert.alert(t("ai_replace_title"), t("ai_replace_body"), [
+      { text: t("fc_cancel"), style: "cancel" },
+      { text: t("ai_replace"), style: "destructive", onPress: apply },
+    ]);
+  };
 
   const patch = (id: string, change: Partial<FormQuestion>) =>
     setQuestions((prev) => prev.map((q) => (q.id === id ? { ...q, ...change } : q)));
@@ -140,7 +186,20 @@ export function FormBuilderScreen() {
           reference={`${t("forms_questions", { n: questions.length })} · ${t("forms_minutes", { n: estimatedMinutes(questions) })}`}
         />
 
+        <AiPanel onResult={applyAi} />
+
+        {fromAi ? (
+          <View style={[styles.warn, { borderLeftColor: palette.teal }]}>
+            <Txt variant="small">{t("ai_review")}</Txt>
+          </View>
+        ) : null}
+
         <View style={styles.head}>
+          {savedAt ? (
+            <Txt variant="caption" color={theme.muted}>
+              {t("fb_saved")}
+            </Txt>
+          ) : null}
           <Input
             value={title}
             onChangeText={setTitle}
@@ -163,6 +222,9 @@ export function FormBuilderScreen() {
         {questions.length > FORM_RECOMMENDED_QUESTIONS ? (
           <View style={[styles.warn, { borderLeftColor: palette.teal }]}>
             <Txt variant="small">{t("fb_long_warning", { n: questions.length })}</Txt>
+            {questions.length > FORM_LONG_QUESTIONS ? (
+              <Txt variant="smallStrong">{t("fb_long_min")}</Txt>
+            ) : null}
           </View>
         ) : null}
 

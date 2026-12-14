@@ -65,3 +65,24 @@ O risco é o mesmo que a pesquisa aponta como o maior: **parecer burla de empreg
 2. Mobile: criar e editar formulário, publicar (orçamento, valor, cálculo), responder (uma pergunta por ecrã),
    rever respostas em 72 h, verificação de identidade (telefone e BI). Dados locais de demonstração.
 3. API: módulo `forms` (schema próprio) quando a parte jurídica do ponto 5 estiver resolvida.
+
+## Adenda (14/12/2026): IA, pessoas, voz, fotos e partilha
+
+1. **Gerar com IA (excepção ao congelamento da IA do ADR 0012, só para isto).** Quem cria descreve o que quer
+   saber e escolhe quantas perguntas (5, 8, 12 ou 20). A API (`POST /api/v1/forms/generate`, só membros) pede ao
+   Claude um rascunho em formato fixo; o servidor limpa o resultado (`normalizeGeneratedForm`) e recusa conteúdo
+   proibido. A IA só propõe: quem cria revê, edita e paga antes de publicar. A chave da IA fica só no servidor.
+2. **Quem cria diz para quantas pessoas.** O orçamento sai de `pessoas × valor ÷ 0,85` (`budgetFor`), o menor
+   valor que paga exactamente essas pessoas com a taxa de 15%. Máximo 5 000 pessoas por formulário.
+3. **Mais de 20 perguntas: mínimo 500 Kz por resposta** (`formMinReward`). Até 20, mínimo 200 Kz.
+4. **Nada se perde ao sair da app.** O rascunho de quem cria grava-se sozinho (e logo ao sair ou mudar de app),
+   incluindo pessoas e valor. O progresso de quem responde (respostas, pergunta, início) fica no telemóvel até
+   enviar; ao voltar, escolhe continuar ou recomeçar.
+5. **Responder a falar.** Perguntas de texto aceitam áudio (2 s a 3 min) em vez de escrita. O áudio vale como
+   resposta; a transcrição automática fica para quando se escolher o serviço de voz para texto (decisão pendente:
+   no telemóvel ou no servidor). Quem cria ouve o áudio na revisão.
+6. **Responder com fotos.** Novo tipo de pergunta `photo`, até 3 fotos (câmara ou galeria).
+7. **Partilhar resultados com código de 6 dígitos.** Depois de fechar o formulário, quem criou pode activar a
+   partilha: gera-se um código aleatório de 6 dígitos (gerador criptográfico). Quem tiver o código do formulário e
+   o de acesso vê só as respostas aprovadas, agregadas e sem nomes. Pode desligar ou gerar outro código (o antigo
+   deixa de valer). 5 tentativas erradas bloqueiam 10 minutos (no servidor: por conta e por IP).
