@@ -13,7 +13,10 @@ export default defineConfig({
     // i18n: pt (base, sem prefixo) e en (/en/...). Gera src/paraglide/* a partir de messages/*.json.
     paraglideVitePlugin(paraglideOptions),
     tailwindcss(),
-    tanstackStart(),
+   tanstackStart({
+      prerender: { enabled: true, crawlLinks: true },
+      pages: [{ path: "/" }, { path: "/en" }],
+    }),
     viteReact(),
   ],
 });
