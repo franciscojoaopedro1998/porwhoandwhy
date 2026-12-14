@@ -14,6 +14,7 @@ import { useEffect } from "react";
 import { AnimatedSplashOverlay } from "@/components/animated-icon";
 import { AuthProvider, useAuth } from "@/features/auth/session";
 import { DraftsProvider } from "@/features/capture";
+import { FieldCaptureProvider } from "@/features/field-capture";
 import { I18nProvider } from "@/i18n";
 
 SplashScreen.preventAutoHideAsync();
@@ -55,6 +56,14 @@ function RootNavigator() {
         <Stack.Screen name="(tabs)" />
         <Stack.Screen name="(auth)" options={{ animation: "fade" }} />
         <Stack.Screen name="onboarding" options={{ animation: "fade" }} />
+        <Stack.Screen
+          name="capture/[id]"
+          options={{
+            presentation: "fullScreenModal",
+            animation: "slide_from_bottom",
+            gestureEnabled: false,
+          }}
+        />
         <Stack.Screen name="d/[id]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="m/[id]" options={{ animation: "slide_from_right" }} />
         <Stack.Screen name="u/[slug]" options={{ animation: "slide_from_right" }} />
@@ -82,8 +91,10 @@ export default function RootLayout() {
     <I18nProvider>
       <AuthProvider>
         <DraftsProvider>
-          <RootNavigator />
-          <AnimatedSplashOverlay />
+          <FieldCaptureProvider>
+            <RootNavigator />
+            <AnimatedSplashOverlay />
+          </FieldCaptureProvider>
         </DraftsProvider>
       </AuthProvider>
     </I18nProvider>

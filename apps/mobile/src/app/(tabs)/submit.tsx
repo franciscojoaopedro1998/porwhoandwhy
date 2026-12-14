@@ -1,1 +1,1 @@
-export { CaptureScreen as default } from "@/features/capture";
+export { FieldHomeScreen as default } from "@/features/field-capture";

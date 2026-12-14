@@ -1,12 +1,27 @@
+import * as Haptics from "expo-haptics";
 import { TabList, TabSlot, Tabs, TabTrigger, type TabTriggerSlotProps } from "expo-router/ui";
 import { Compass, House, type LucideIcon, Plus, Target, UserRound } from "lucide-react-native";
-import type { ComponentProps } from "react";
-import { Platform, Pressable, StyleSheet, View, type ViewStyle } from "react-native";
+import { type ComponentProps, useEffect } from "react";
+import {
+  type GestureResponderEvent,
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ViewStyle,
+} from "react-native";
+import Animated, {
+  interpolate,
+  useAnimatedStyle,
+  useSharedValue,
+  withSpring,
+} from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Fonts, Radius, Spacing, TabBarHeight } from "@/constants/theme";
+import { Fonts, Radius, TabBarFloat, TabBarHeight } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
-import { Txt } from "@/ui";
+
+const SPRING = { damping: 18, stiffness: 220, mass: 0.7 } as const;
 
 type TabButtonProps = Omit<TabTriggerSlotProps, "ref"> &
   Pick<ComponentProps<typeof Pressable>, "ref"> & {
@@ -15,40 +30,104 @@ type TabButtonProps = Omit<TabTriggerSlotProps, "ref"> &
     accent?: boolean;
   };
 
-function TabButton({ label, icon: Icon, accent = false, isFocused, ...props }: TabButtonProps) {
+function tick() {
+  if (Platform.OS !== "web") void Haptics.selectionAsync();
+}
+
+/**
+ * Separador: inactivo mostra só o ícone; activo abre uma pílula escura com o rótulo (spring).
+ * O botão central (Registar) é a acção principal do explorador e fica sempre em destaque.
+ */
+function TabButton({
+  label,
+  icon: Icon,
+  accent = false,
+  isFocused,
+  onPress,
+  ...props
+}: TabButtonProps) {
   const theme = useTheme();
   const active = Boolean(isFocused);
-  const color = active ? theme.text : theme.muted;
+  const progress = useSharedValue(active ? 1 : 0);
+  const press = useSharedValue(0);
+
+  useEffect(() => {
+    progress.value = withSpring(active ? 1 : 0, SPRING);
+  }, [active, progress]);
+
+  const pillStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    transform: [{ scaleX: interpolate(progress.value, [0, 1], [0.6, 1]) }],
+  }));
+  const contentStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: interpolate(press.value, [0, 1], [1, 0.9]) }],
+  }));
+  const labelStyle = useAnimatedStyle(() => ({
+    opacity: progress.value,
+    maxWidth: interpolate(progress.value, [0, 1], [0, 90]),
+    marginLeft: interpolate(progress.value, [0, 1], [0, 6]),
+  }));
+
+  const handlePress = (event: GestureResponderEvent) => {
+    tick();
+    onPress?.(event);
+  };
+
+  if (accent) {
+    return (
+      <Pressable
+        {...props}
+        onPress={handlePress}
+        onPressIn={() => {
+          press.value = withSpring(1, SPRING);
+        }}
+        onPressOut={() => {
+          press.value = withSpring(0, SPRING);
+        }}
+        accessibilityRole="tab"
+        accessibilityState={{ selected: active }}
+        accessibilityLabel={label}
+        style={styles.accentTab}
+      >
+        <Animated.View
+          style={[styles.accentButton, { backgroundColor: theme.accent }, contentStyle]}
+        >
+          <Plus size={26} color={theme.ink} strokeWidth={2.6} />
+        </Animated.View>
+      </Pressable>
+    );
+  }
+
+  const fg = active ? theme.inkForeground : theme.muted;
 
   return (
     <Pressable
       {...props}
+      onPress={handlePress}
+      onPressIn={() => {
+        press.value = withSpring(1, SPRING);
+      }}
+      onPressOut={() => {
+        press.value = withSpring(0, SPRING);
+      }}
       accessibilityRole="tab"
       accessibilityState={{ selected: active }}
       accessibilityLabel={label}
       style={styles.tab}
     >
-      {accent ? (
-        <View
-          style={[
-            styles.accentIcon,
-            { backgroundColor: theme.accent, borderColor: theme.background },
-          ]}
+      <Animated.View style={[styles.tabInner, contentStyle]}>
+        <Animated.View
+          pointerEvents="none"
+          style={[StyleSheet.absoluteFill, styles.pill, { backgroundColor: theme.text }, pillStyle]}
+        />
+        <Icon size={21} color={fg} strokeWidth={active ? 2.3 : 1.9} />
+        <Animated.Text
+          numberOfLines={1}
+          style={[styles.label, { color: theme.background }, labelStyle]}
         >
-          <Icon size={25} color={theme.ink} strokeWidth={2.2} />
-        </View>
-      ) : (
-        <View style={[styles.iconWrap, active && { backgroundColor: theme.surface }]}>
-          <Icon size={21} color={color} strokeWidth={active ? 2.2 : 1.8} />
-        </View>
-      )}
-      <Txt
-        variant="caption"
-        color={accent ? theme.text : color}
-        style={[styles.label, (active || accent) && styles.labelActive]}
-      >
-        {label}
-      </Txt>
+          {label}
+        </Animated.Text>
+      </Animated.View>
     </Pressable>
   );
 }
@@ -69,9 +148,9 @@ export default function TabsLayout() {
             styles.bar,
             webFixed,
             {
-              paddingBottom: insets.bottom + 8,
-              backgroundColor: theme.background,
-              borderTopColor: theme.border,
+              bottom: insets.bottom + TabBarFloat,
+              backgroundColor: theme.card,
+              borderColor: theme.border,
             },
           ])}
         >
@@ -100,38 +179,42 @@ const styles = StyleSheet.create({
   root: { flex: 1 },
   bar: {
     position: "absolute",
-    left: 0,
-    right: 0,
-    bottom: 0,
+    left: 14,
+    right: 14,
     height: TabBarHeight,
-    paddingTop: 9,
-    paddingHorizontal: Spacing.one,
-    borderTopWidth: StyleSheet.hairlineWidth,
-    flexDirection: "row",
-    alignItems: "flex-start",
-  },
-  tab: {
-    flex: 1,
-    alignItems: "center",
-    gap: 2,
-  },
-  iconWrap: {
-    height: 26,
-    minWidth: 40,
+    paddingHorizontal: 8,
     borderRadius: Radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+    flexDirection: "row",
+    alignItems: "center",
+    shadowColor: "#000",
+    shadowOpacity: 0.12,
+    shadowRadius: 24,
+    shadowOffset: { width: 0, height: 10 },
+    elevation: 14,
+  },
+  tab: { flex: 1, alignItems: "center", justifyContent: "center", height: "100%" },
+  tabInner: {
+    height: 42,
+    minWidth: 42,
+    paddingHorizontal: 11,
+    flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
   },
-  accentIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 24,
+  pill: { borderRadius: Radius.pill },
+  label: { fontFamily: Fonts.bodySemi, fontSize: 12, overflow: "hidden" },
+  accentTab: { width: 64, alignItems: "center", justifyContent: "center" },
+  accentButton: {
+    width: 52,
+    height: 52,
+    borderRadius: 26,
     alignItems: "center",
     justifyContent: "center",
-    marginTop: -26,
-    borderWidth: 4,
-    borderColor: "#FFFFFF",
+    shadowColor: "#00BFAE",
+    shadowOpacity: 0.45,
+    shadowRadius: 14,
+    shadowOffset: { width: 0, height: 6 },
+    elevation: 8,
   },
-  label: { fontSize: 10, lineHeight: 13 },
-  labelActive: { fontFamily: Fonts.bodySemi },
 });

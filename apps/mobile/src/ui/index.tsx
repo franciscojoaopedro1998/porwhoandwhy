@@ -18,7 +18,7 @@ import {
 } from "react-native";
 import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
 
-import { Colors, Fonts, Radius, ScreenGutter, Spacing, TabBarHeight } from "@/constants/theme";
+import { Fonts, Radius, ScreenGutter, Spacing, TabBarSpace } from "@/constants/theme";
 import { useTheme } from "@/hooks/use-theme";
 import { useI18n } from "@/i18n";
 import { initials } from "@/lib/format";
@@ -68,7 +68,7 @@ export function Screen({
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const paddingBottom =
-    (bottom === "tabs" ? TabBarHeight + insets.bottom : insets.bottom) + Spacing.five;
+    (bottom === "tabs" ? TabBarSpace + insets.bottom : insets.bottom) + Spacing.five;
 
   return (
     <SafeAreaView edges={["top"]} style={[styles.flex, { backgroundColor: theme.background }]}>

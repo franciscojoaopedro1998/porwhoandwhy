@@ -72,6 +72,10 @@ export const Radius = {
   pill: 999,
 } as const;
 
-/** Altura da barra de separadores, sem safe area. */
-export const TabBarHeight = 64;
+/** Altura da barra de separadores flutuante, sem safe area. */
+export const TabBarHeight = 66;
+/** Distância da barra flutuante ao fundo (acima da safe area). */
+export const TabBarFloat = 10;
+/** Espaço total que a barra ocupa no fundo do ecrã, sem safe area. */
+export const TabBarSpace = TabBarHeight + TabBarFloat;
 export const ScreenGutter = 20;
